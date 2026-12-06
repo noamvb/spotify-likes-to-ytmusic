@@ -65,7 +65,7 @@ def test_paste_keeps_reading_past_empty_line_until_complete():
 @pytest.fixture
 def run(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(L, "check_login", lambda p: "Test Account")
+    monkeypatch.setattr(L, "check_login", lambda h: "Test Account")
 
     def _run(*argv, stdin=""):
         monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
@@ -93,13 +93,40 @@ def test_bad_paste_saves_nothing(run, tmp_path):
     assert not (tmp_path / "browser.json").exists()
 
 
-def test_failed_check_removes_file(run, tmp_path, monkeypatch):
-    def reject(p):
+def test_failed_check_saves_nothing(run, tmp_path, monkeypatch):
+    def reject(h):
         raise L.LoginError("signed out")
     monkeypatch.setattr(L, "check_login", reject)
     with pytest.raises(SystemExit, match="signed out"):
         run("login", stdin=RAW + "\n")
     assert not (tmp_path / "browser.json").exists()
+
+
+def test_failed_check_keeps_existing_login(run, tmp_path, monkeypatch):
+    """Re-logging in with stale headers must not destroy a working browser.json."""
+    (tmp_path / "browser.json").write_text('{"cookie": "old"}', encoding="utf-8")
+
+    def reject(h):
+        raise L.LoginError("signed out")
+    monkeypatch.setattr(L, "check_login", reject)
+    with pytest.raises(SystemExit, match="existing browser.json was kept"):
+        run("login", "--force", stdin=RAW + "\n")
+    assert (tmp_path / "browser.json").read_text(encoding="utf-8") == '{"cookie": "old"}'
+
+
+def test_offline_check_still_saves(run, tmp_path, monkeypatch, capsys):
+    def offline(h):
+        raise L.CheckUnavailable("connection refused")
+    monkeypatch.setattr(L, "check_login", offline)
+    run("login", stdin=RAW + "\n")
+    assert "cookie" in json.loads((tmp_path / "browser.json").read_text(encoding="utf-8"))
+    assert "couldn't reach YouTube Music" in capsys.readouterr().out
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_curl_paste_stops_at_empty_line():
+    stream = io.StringIO("curl 'https://music.youtube.com/x' \\\n  -H 'cookie: a'\n\nnever read\n")
+    assert "never read" not in L.read_pasted_headers(stream)
 
 
 def test_existing_auth_file_needs_force(run, tmp_path):

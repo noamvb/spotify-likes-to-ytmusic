@@ -46,7 +46,8 @@ def read_pasted_headers(stream=None) -> str:
     for line in stream:
         line = line.rstrip("\r\n")
         if not line.strip():
-            if lines and all(r in _header_names("\n".join(lines)) for r in REQUIRED):
+            if lines and (all(r in _header_names("\n".join(lines)) for r in REQUIRED)
+                          or lines[0].lstrip().lower().startswith(("curl ", "fetch("))):
                 break
             continue
         lines.append(line)
@@ -86,17 +87,30 @@ def headers_to_json(text: str) -> str:
 def write_private(path: Path, content: str) -> None:
     """Write a credential file readable only by the current user (where the OS supports it)."""
     tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(content)
-    os.replace(tmp, path)
+    tmp.unlink(missing_ok=True)  # a leftover may have looser permissions
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
-def check_login(path: Path) -> str:
-    """Return the signed-in account name, or raise LoginError."""
+class CheckUnavailable(Exception):
+    """The check couldn't reach YouTube Music (offline, timeout): says nothing about the headers."""
+
+
+def check_login(headers_json: str) -> str:
+    """Return the signed-in account name for these headers, or raise LoginError /
+    CheckUnavailable. Nothing is written to disk."""
+    import requests
     from ytmusicapi import YTMusic
     try:
-        info = YTMusic(str(path)).get_account_info()
+        info = YTMusic(headers_json).get_account_info()
+    except requests.exceptions.RequestException as e:
+        raise CheckUnavailable(str(e)) from e
     except Exception as e:
         raise LoginError(f"YouTube Music didn't accept these headers ({e}). They may be from a "
                          "signed-out page or already expired; copy them again.") from e
@@ -124,15 +138,21 @@ def cmd_login(args) -> None:
     except LoginError as e:
         sys.exit(f"\nLogin failed: {e}\nNothing was saved. Run the login step again.")
 
-    write_private(path, content)
     if args.no_check:
+        write_private(path, content)
         print(f"Saved {path} (not checked).")
     else:
         print("Checking the login with YouTube Music...")
         try:
-            name = check_login(path)
+            name = check_login(content)
         except LoginError as e:
-            path.unlink(missing_ok=True)
-            sys.exit(f"\nLogin failed: {e}\n{path} was removed. Run the login step again.")
-        print(f"Logged in as {name}. Saved {path}.")
+            kept = f" Your existing {path} was kept." if path.exists() else ""
+            sys.exit(f"\nLogin failed: {e}\nNothing was saved.{kept} Run the login step again.")
+        except CheckUnavailable as e:
+            write_private(path, content)
+            print(f"Saved {path}, but couldn't reach YouTube Music to check it ({e}).\n"
+                  "If the match step later says the login is expired, run the login step again.")
+        else:
+            write_private(path, content)
+            print(f"Logged in as {name}. Saved {path}.")
     print(f"{path} works like your YouTube password: don't share it, and delete it when you're done.")
