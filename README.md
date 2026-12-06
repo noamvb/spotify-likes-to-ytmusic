@@ -15,7 +15,7 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 | Step | Command | Changes your account? |
 |---|---|---|
 | 0 | Request Spotify *Account data* (Spotify → Privacy settings → Download your data). You'll get `YourLibrary.json`. | – |
-| 1 | `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
+| 1 | `spotify-likes-to-ytmusic login` once, then `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
 | 1b | `spotify-likes-to-ytmusic rematch` → re-searches only uncertain rows, more thoroughly | No |
 | 2 | Review `matches.csv` (set rows to `ok`, or paste a better link into `yt_url`) | No |
 | 3 | `spotify-likes-to-ytmusic like` (try `--dry-run` first) | **Yes** |
@@ -28,13 +28,19 @@ Windows users can double-click the files in `scripts/windows/` instead.
 pip install spotify-likes-to-ytmusic   # once published; for now: pip install .
 ```
 
-## Log in to YouTube Music (browser headers)
+## Log in to YouTube Music
 
-The tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser authentication:
+```bash
+spotify-likes-to-ytmusic login
+```
+
+It walks you through copying your browser's request headers (the tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser authentication):
 
 1. Open music.youtube.com signed in, press F12 → **Network**, click **Library**.
-2. Click a `browse` request → **Headers** → **Request headers**. Either use **Raw** and copy everything, or drag-select from `Accept` to the last header (the `:authority`-style rows are skipped automatically).
-3. Run `python -c "from ytmusicapi.setup import main; main()" browser --file browser.json` and paste, then Enter, Ctrl+Z (Windows) / Ctrl+D, Enter.
+2. Chrome/Edge: right-click the `browse` request → **Copy → Copy request headers**. Firefox: **Headers → Request Headers → Raw**, copy everything.
+3. Paste into the terminal and press Enter on an empty line.
+
+The command checks the login with YouTube Music and tells you which account it's signed in to. If the paste is wrong (response headers, a cURL command, a signed-out page), it says what to copy instead and saves nothing. Already have the headers in a file? `spotify-likes-to-ytmusic login --headers-file headers.txt`.
 
 `browser.json` is equivalent to your YouTube login: never share or commit it. When you're done, sign out of YouTube Music and back in to invalidate it, and delete the file.
 

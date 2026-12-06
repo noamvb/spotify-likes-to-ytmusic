@@ -1,6 +1,7 @@
 @echo off
-REM Step 1: install what's needed, log in to YouTube Music (once), and match your songs.
+REM Step 1: install the tool, log in to YouTube Music (once), and match your songs.
 REM Nothing on your YouTube Music account is changed by this step.
+REM Put this file in the same folder as YourLibrary.json from your Spotify data export.
 cd /d "%~dp0"
 chcp 65001 >nul
 set PYTHONUTF8=1
@@ -17,25 +18,25 @@ if not defined PY (
   exit /b 1
 )
 
-echo Installing / updating ytmusicapi...
-%PY% -m pip install --quiet --upgrade spotify-likes-to-ytmusic
+if not exist YourLibrary.json (
+  echo YourLibrary.json isn't in this folder.
+  echo Copy it here from your Spotify data export ^(the "Account data" zip^), then double-click this file again.
+  pause
+  exit /b 1
+)
+
+echo Installing / updating spotify-likes-to-ytmusic...
+%PY% -m pip install --quiet --upgrade __INSTALL_TARGET__
 if errorlevel 1 (
-  echo Couldn't install ytmusicapi. See the message above.
+  echo Couldn't install spotify-likes-to-ytmusic. See the message above.
   pause
   exit /b 1
 )
 
 if not exist browser.json (
   echo.
-  echo ================= YouTube Music login =================
-  echo 1. In Chrome, open https://music.youtube.com ^(signed in^).
-  echo 2. Press F12, open the Network tab, then click Library on the page.
-  echo 3. Find a request named "browse", right-click it,
-  echo    Copy ^> Copy request headers.
-  echo 4. Right-click in this window to paste, press Enter,
-  echo    then press Ctrl+Z and Enter.
-  echo =======================================================
-  %PY% -c "from ytmusicapi.setup import main; main()" browser --file browser.json
+  echo Right-click in this window to paste.
+  %PY% -m spotify_likes_to_ytmusic login
   if not exist browser.json (
     echo Login didn't complete. Double-click this file to try again.
     pause
@@ -44,10 +45,10 @@ if not exist browser.json (
 )
 
 echo.
-echo Matching your liked songs on YouTube Music. This takes about 15-25 minutes.
+echo Matching your liked songs on YouTube Music. This takes about 15-25 minutes per 1000 songs.
 echo You can leave it running; if it stops, double-click again and it resumes.
 echo.
-%PY% -m spotify_likes_to_ytmusic match YourLibrary_sorted.json
+%PY% -m spotify_likes_to_ytmusic match YourLibrary.json
 echo.
-echo Finished. Go back to Claude and say "matched".
+echo Finished. Open matches.csv to review the matches, or run 1b_recheck_uncertain.bat first.
 pause

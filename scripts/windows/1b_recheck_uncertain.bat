@@ -10,5 +10,5 @@ if not defined PY ( python -c "import sys" >nul 2>nul && set "PY=python" )
 if not defined PY ( echo Python not found. Run 1_login_and_match.bat first. & pause & exit /b 1 )
 %PY% -m spotify_likes_to_ytmusic rematch
 echo.
-echo Finished. Go back to Claude and say "rechecked".
+echo Finished. Open matches.csv to review the matches, then run 2_like_songs.bat.
 pause

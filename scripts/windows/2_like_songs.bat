@@ -13,5 +13,5 @@ if not exist matches.csv ( echo matches.csv not found. Run 1_login_and_match.bat
 echo.
 %PY% -m spotify_likes_to_ytmusic like
 echo.
-echo Finished. Check Library ^> Liked music on YouTube Music, then tell Claude.
+echo Finished. Check Library ^> Liked music on YouTube Music. Delete browser.json when you are done.
 pause
