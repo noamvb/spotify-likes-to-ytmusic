@@ -1,0 +1,61 @@
+# spotify-likes-to-ytmusic
+
+Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in *Liked music*), not as a playlist called "Liked Songs".
+
+- **No Spotify developer app, no Spotify Premium.** It reads Spotify's free *Download your data* export, so it works even after you've cancelled Spotify.
+- **Review before anything changes.** Matching writes `matches.csv` first; nothing is liked until you run the like step.
+- **Careful matching.** Prefers official songs, accepts videos only from the artist's own channel, and rejects karaoke, covers, lyric videos, translations and slowed/sped-up edits.
+- **Knows what you already liked**, including other versions of the same song.
+- **Resumable** at every step.
+
+> Status: early (0.1). It moved 885 of one user's 941 liked songs (94%), with the rest left for manual review.
+
+## How it works
+
+| Step | Command | Changes your account? |
+|---|---|---|
+| 0 | Request Spotify *Account data* (Spotify → Privacy settings → Download your data). You'll get `YourLibrary.json`. | – |
+| 1 | `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
+| 1b | `spotify-likes-to-ytmusic rematch` → re-searches only uncertain rows, more thoroughly | No |
+| 2 | Review `matches.csv` (set rows to `ok`, or paste a better link into `yt_url`) | No |
+| 3 | `spotify-likes-to-ytmusic like` (try `--dry-run` first) | **Yes** |
+
+Windows users can double-click the files in `scripts/windows/` instead.
+
+## Install
+
+```bash
+pip install spotify-likes-to-ytmusic   # once published; for now: pip install .
+```
+
+## Log in to YouTube Music (browser headers)
+
+The tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser authentication:
+
+1. Open music.youtube.com signed in, press F12 → **Network**, click **Library**.
+2. Click a `browse` request → **Headers** → **Request headers**. Either use **Raw** and copy everything, or drag-select from `Accept` to the last header (the `:authority`-style rows are skipped automatically).
+3. Run `python -c "from ytmusicapi.setup import main; main()" browser --file browser.json` and paste, then Enter, Ctrl+Z (Windows) / Ctrl+D, Enter.
+
+`browser.json` is equivalent to your YouTube login: never share or commit it. When you're done, sign out of YouTube Music and back in to invalidate it, and delete the file.
+
+## matches.csv statuses
+
+| status | meaning | liked by step 3? |
+|---|---|---|
+| `ok` | confident match | yes |
+| `review` | plausible, needs a look | only if you change it to `ok` |
+| `not_found` | no good match | no |
+| `already_liked` | exact track already liked | skipped |
+| `already_liked_other_version` | you've liked another version (shown in `existing_liked_*`) | skipped unless set to `ok` |
+
+## Ordering
+
+YouTube Music shows your most recent like first, so the tool likes oldest-first. Spotify's export doesn't preserve like order; if you also export *Extended streaming history*, you can sort by first play as a proxy (see `docs/DECISIONS.md`).
+
+## Disclaimer
+
+Not affiliated with Spotify or YouTube/Google. Uses an unofficial YouTube Music API; use at your own risk and within YouTube's terms. Rate-limited by design.
+
+## License
+
+MIT

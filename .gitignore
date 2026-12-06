@@ -1,0 +1,18 @@
+# credentials and personal data -- never commit
+browser.json
+oauth.json
+headers_auth.json
+YourLibrary*.json
+my_spotify_data*/
+*.zip
+matches.csv
+*.tmp
+liked_progress.txt
+rematch_done.txt
+# python
+__pycache__/
+*.egg-info/
+.venv/
+dist/
+build/
+.pytest_cache/
