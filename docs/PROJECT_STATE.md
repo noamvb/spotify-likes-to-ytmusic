@@ -3,7 +3,7 @@
 _Last updated: 2026-12-06_
 
 ## What exists
-- `src/spotify_likes_to_ytmusic/cli.py`: single-module CLI with `match`, `rematch`, `like` subcommands (originally a standalone script, `transfer_likes.py`).
+- `src/spotify_likes_to_ytmusic/`: CLI with `match`, `rematch`, `like` subcommands, split into `spotify_export.py`, `matching.py`, `ytm.py`, `cli.py` (originally a standalone script, `transfer_likes.py`).
 - `scripts/windows/*.bat`: double-click launchers for non-technical Windows users.
 - `tests/`: 14 offline tests (matching rules + end-to-end flow with a fake client).
 
@@ -13,7 +13,7 @@ _Last updated: 2026-12-06_
 
 ## Known gaps / ideas (not started)
 1. **Packaging & release**: publish to PyPI, GitHub Actions CI (pytest on 3.10–3.13, Windows + Linux).
-2. **Module split**: `cli.py` (~560 lines) → `spotify_export.py`, `matching.py`, `ytm.py`, `cli.py`.
+2. ~~**Module split**~~: done (no behaviour change).
 3. **Login UX**: a guided `login` subcommand wrapping ytmusicapi browser setup (header paste in Chrome's newer "alternating lines" format already works).
 4. **Ordering helper**: optional `--history <Extended Streaming History dir>` to sort likes by first play (prototype logic lives in DECISIONS.md D5).
 5. **Saved albums / followed artists**: `YourLibrary.json` also contains these; YT Music can save albums (`rate_playlist`) and subscribe to artists.
