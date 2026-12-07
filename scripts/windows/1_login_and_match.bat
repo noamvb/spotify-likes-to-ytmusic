@@ -26,7 +26,7 @@ if not exist YourLibrary.json (
 )
 
 echo Installing / updating spotify-likes-to-ytmusic...
-%PY% -m pip install --quiet --upgrade __INSTALL_TARGET__
+%PY% -m pip install --quiet --upgrade https://github.com/noamvb/spotify-likes-to-ytmusic/archive/refs/heads/main.zip
 if errorlevel 1 (
   echo Couldn't install spotify-likes-to-ytmusic. See the message above.
   pause

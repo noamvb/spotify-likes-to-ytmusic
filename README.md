@@ -20,12 +20,14 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 | 2 | Review `matches.csv` (set rows to `ok`, or paste a better link into `yt_url`) | No |
 | 3 | `spotify-likes-to-ytmusic like` (try `--dry-run` first) | **Yes** |
 
-Windows users can double-click the files in `scripts/windows/` instead.
+**Windows, no terminal:** download this repo (green **Code** button → **Download ZIP**), copy the three `.bat` files from `scripts/windows/` into the folder that holds your `YourLibrary.json`, and double-click them in order. They install everything else themselves (you only need [Python](https://www.python.org/downloads/)).
 
 ## Install
 
 ```bash
-pip install spotify-likes-to-ytmusic   # once published; for now: pip install .
+pip install spotify-likes-to-ytmusic
+# until the first PyPI release:
+pip install https://github.com/noamvb/spotify-likes-to-ytmusic/archive/refs/heads/main.zip
 ```
 
 ## Log in to YouTube Music
@@ -57,6 +59,10 @@ The command checks the login with YouTube Music and tells you which account it's
 ## Ordering
 
 YouTube Music shows your most recent like first, so the tool likes oldest-first. Spotify's export doesn't preserve like order; if you also export *Extended streaming history*, you can sort by first play as a proxy (see `docs/DECISIONS.md`).
+
+## Getting help
+
+Stuck? [Open an issue](https://github.com/noamvb/spotify-likes-to-ytmusic/issues) or email noamvb1@gmail.com. Never send your `browser.json` or the headers you copied: they work like your password.
 
 ## Disclaimer
 
