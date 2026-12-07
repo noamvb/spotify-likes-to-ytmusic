@@ -48,6 +48,11 @@ The command checks the login with YouTube Music and tells you which account it's
 
 `browser.json` is equivalent to your YouTube login: never share or commit it. When you're done, sign out of YouTube Music and back in to invalidate it, and delete the file.
 
+To resume an interrupted match, rerun it with the same source tracks in the same order.
+For a different export, use a new `--out` filename. The matcher leaves an incompatible
+matches file untouched, including any review decisions. Use `--restart` only if you want
+to replace it.
+
 ## matches.csv statuses
 
 | status | meaning | liked by step 3? |

@@ -31,7 +31,7 @@ from .matching import (  # noqa: F401  (re-exported for tests and callers)
     strip_accents, version_penalty,
 )
 from .login import cmd_login
-from .matches_file import write_csv
+from .matches_file import read_matches, write_csv
 from .review import cmd_review
 from .spotify_export import load_spotify_tracks
 from .ytm import fetch_existing_likes, get_client, with_retries  # noqa: F401
@@ -40,6 +40,40 @@ from .ytm import fetch_existing_likes, get_client, with_retries  # noqa: F401
 # --------------------------------------------------------------------------
 # Phase 1: match
 # --------------------------------------------------------------------------
+
+def resume_matches(out_path, tracks):
+    """Only reuse a saved row if it still identifies the track at that position."""
+    done = {}
+    for row in read_matches(out_path):
+        key = row.get("order") or ""
+        try:
+            index = int(key)
+        except ValueError:
+            index = -1
+        if key != str(index) or not 0 <= index < len(tracks) or key in done:
+            break
+        track = tracks[index]
+        saved_uri = (row.get("spotify_uri") or "").strip()
+        source_uri = (track.get("uri") or "").strip()
+        if saved_uri or source_uri:
+            same_track = saved_uri == source_uri
+        else:
+            same_track = all(
+                (row.get("spotify_" + field) or "").strip() == (track.get(field) or "").strip()
+                for field in ("title", "artist", "album")
+            )
+        if not same_track:
+            break
+        done[key] = row
+    else:
+        return done
+
+    sys.exit(
+        f"Cannot safely resume from {out_path}: a saved row does not match this input "
+        f"(order {key!r}). The file was not changed. Use --out with a new filename, or "
+        "use --restart to deliberately replace the existing matches."
+    )
+
 
 def cmd_match(args):
     tracks = load_spotify_tracks(Path(args.input))
@@ -52,9 +86,7 @@ def cmd_match(args):
     out_path = Path(args.out)
     done = {}
     if out_path.exists() and not args.restart:
-        with out_path.open(encoding="utf-8", newline="") as f:
-            for r in csv.DictReader(f):
-                done[r["order"]] = r
+        done = resume_matches(out_path, tracks)
         print(f"Resuming: {len(done)} already matched in {out_path}")
 
     yt = get_client(Path(args.auth))
