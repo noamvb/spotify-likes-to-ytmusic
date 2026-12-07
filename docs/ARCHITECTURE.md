@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ matches.csv ──(you review)──▶ like ──▶ YouTube Music "Liked music"
+YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ matches.csv ──(review page)──▶ like ──▶ YouTube Music "Liked music"
                      ▲                        ▲                                       ▲
                ytmusicapi.search        best_match_thorough                      ytmusicapi.rate_song(LIKE)
 ```
@@ -12,6 +12,8 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
 | `spotify_export.py` | reading `YourLibrary.json` / CSV |
 | `matching.py` | normalisation, scoring, search strategies, row classification (`make_row`, `MATCH_FIELDS`) |
 | `ytm.py` | ytmusicapi client, retries, reading existing likes |
+| `matches_file.py` | reading / writing `matches.csv` (atomic write) |
+| `review.py` + `review/` | `review` command: stdlib HTTP server on 127.0.0.1 with a per-run token and Host check; serves `review/index.html`, `app.css`, `app.js` and bundled OFL fonts; `POST /api/decide` writes each decision straight to `matches.csv` |
 | `login.py` | `login` command: reads pasted request headers, diagnoses common copy mistakes, writes `browser.json` (owner-only permissions), checks it with `get_account_info` |
 | `cli.py` | argparse, the `match` / `rematch` / `like` commands, CSV writing; re-exports the matching helpers |
 

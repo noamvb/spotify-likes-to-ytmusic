@@ -31,6 +31,8 @@ from .matching import (  # noqa: F401  (re-exported for tests and callers)
     strip_accents, version_penalty,
 )
 from .login import cmd_login
+from .matches_file import write_csv
+from .review import cmd_review
 from .spotify_export import load_spotify_tracks
 from .ytm import fetch_existing_likes, get_client, with_retries  # noqa: F401
 
@@ -96,20 +98,13 @@ def cmd_match(args):
     print(f"Open {out_path} in Excel/Sheets. For 'review' rows, change status to 'ok' if the match is right,")
     print("or paste a better YouTube Music link into yt_url (status 'ok'). Then run the 'like' step.")
 
-def write_csv(path: Path, rows):
-    tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=MATCH_FIELDS, restval="", extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
-    tmp.replace(path)
-
-
 # --------------------------------------------------------------------------
 # Phase 1b: rematch (only the uncertain rows, searched more thoroughly)
 # --------------------------------------------------------------------------
 
 def needs_rematch(r):
+    if r.get("original_status"):  # decided by the user on the review page: never re-search
+        return False
     if r["status"] in ("review", "not_found"):
         return True
     if r["status"] == "ok":  # karaoke/cover matches that slipped through older versions
@@ -261,6 +256,12 @@ def main():
     r.add_argument("--review", type=float, default=0.6)
     r.add_argument("--delay", type=float, default=0.3)
     r.set_defaults(func=cmd_rematch)
+
+    v = sub.add_parser("review", help="open a page in your browser to decide the uncertain matches")
+    v.add_argument("matches", nargs="?", default="matches.csv")
+    v.add_argument("--port", type=int, default=0, help="port to serve on (default: any free port)")
+    v.add_argument("--no-browser", action="store_true", help="print the address instead of opening it")
+    v.set_defaults(func=cmd_review)
 
     l = sub.add_parser("like", help="thumbs-up every 'ok' row in matches.csv")
     l.add_argument("matches", nargs="?", default="matches.csv")

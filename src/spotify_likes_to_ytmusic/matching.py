@@ -160,7 +160,8 @@ def best_match(yt, sp: dict):
 
 MATCH_FIELDS = ["order", "status", "score", "spotify_title", "spotify_artist", "spotify_album",
                 "spotify_uri", "yt_title", "yt_artists", "yt_type", "yt_videoId", "yt_url",
-                "existing_liked_title", "existing_liked_artists", "existing_liked_url"]
+                "existing_liked_title", "existing_liked_artists", "existing_liked_url",
+                "original_status"]  # set by the review page so a decision can be undone
 
 
 def find_existing_like(sp: dict, existing: list, threshold: float = 0.88):

@@ -19,3 +19,5 @@ tracks.sort(key=lambda t: first.get(t["uri"], "0000"), reverse=True)  # newest f
 **D7: Never weaken a row on re-check.** `rematch` keeps the old match if the new one scores lower.
 
 **D8: Single runtime dependency (`ytmusicapi`).** Matching uses stdlib `difflib`, so the tool stays easy to install.
+
+**D9: Review in a local web page, not a GUI toolkit or a hosted site.** Non-technical users struggled with the CSV. A page served by Python's own `http.server` adds no dependency (keeps D8), plays candidates in an embedded YouTube player, and works on any OS. Bound to 127.0.0.1 with a random per-run token and a Host check so other web pages can't read or change `matches.csv`. `matches.csv` stays the source of truth and stays hand-editable; Skip writes status `skipped`, and `original_status` lets Undo restore a row.
