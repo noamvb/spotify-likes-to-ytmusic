@@ -12,6 +12,7 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
 | `spotify_export.py` | reading `YourLibrary.json` / CSV |
 | `matching.py` | normalisation, scoring, search strategies, row classification (`make_row`, `MATCH_FIELDS`) |
 | `ytm.py` | ytmusicapi client, retries, reading existing likes |
+| `login.py` | `login` command: reads pasted request headers, diagnoses common copy mistakes, writes `browser.json` (owner-only permissions), checks it with `get_account_info` |
 | `cli.py` | argparse, the `match` / `rematch` / `like` commands, CSV writing; re-exports the matching helpers |
 
 ## Pipeline

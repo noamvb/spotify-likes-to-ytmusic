@@ -11,7 +11,7 @@ def get_client(auth_path: Path):
     except ImportError:
         sys.exit("ytmusicapi isn't installed. Run:  pip install ytmusicapi")
     if not auth_path.exists():
-        sys.exit(f"Auth file {auth_path} not found. Run:  ytmusicapi browser   (see README.md)")
+        sys.exit(f"Auth file {auth_path} not found. Log in first:  spotify-likes-to-ytmusic login")
     return YTMusic(str(auth_path))
 
 def with_retries(fn, *args, tries=4, **kwargs):

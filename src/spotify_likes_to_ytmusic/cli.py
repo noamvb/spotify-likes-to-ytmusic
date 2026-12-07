@@ -13,7 +13,7 @@ Two phases, so you can review before anything is changed on your account:
 Input: YourLibrary.json from Spotify's "Download your data" -> Account data,
        or any CSV with title/artist columns (e.g. "Track Name", "Artist Name(s)").
 
-Auth:  ytmusicapi "browser" auth file (browser.json). See README.md.
+Auth:  run the "login" step once; it saves browser.json (ytmusicapi browser auth).
 """
 
 import argparse
@@ -30,6 +30,7 @@ from .matching import (  # noqa: F401  (re-exported for tests and callers)
     find_existing_like, is_official_video, make_row, norm, score_result, sim,
     strip_accents, version_penalty,
 )
+from .login import cmd_login
 from .spotify_export import load_spotify_tracks
 from .ytm import fetch_existing_likes, get_client, with_retries  # noqa: F401
 
@@ -236,6 +237,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--auth", default="browser.json", help="ytmusicapi auth file (default browser.json)")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    g = sub.add_parser("login", help="log in to YouTube Music by pasting browser request headers")
+    g.add_argument("--headers-file", help="read the copied request headers from this file instead of pasting")
+    g.add_argument("--force", action="store_true", help="replace an existing auth file without asking")
+    g.add_argument("--no-check", action="store_true", help="don't test the login with YouTube Music")
+    g.set_defaults(func=cmd_login)
 
     m = sub.add_parser("match", help="search YouTube Music and write matches.csv")
     m.add_argument("input", help="YourLibrary.json (or a CSV)")

@@ -15,26 +15,34 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 | Step | Command | Changes your account? |
 |---|---|---|
 | 0 | Request Spotify *Account data* (Spotify → Privacy settings → Download your data). You'll get `YourLibrary.json`. | – |
-| 1 | `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
+| 1 | `spotify-likes-to-ytmusic login` once, then `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
 | 1b | `spotify-likes-to-ytmusic rematch` → re-searches only uncertain rows, more thoroughly | No |
 | 2 | Review `matches.csv` (set rows to `ok`, or paste a better link into `yt_url`) | No |
 | 3 | `spotify-likes-to-ytmusic like` (try `--dry-run` first) | **Yes** |
 
-Windows users can double-click the files in `scripts/windows/` instead.
+**Windows, no terminal:** download this repo (green **Code** button → **Download ZIP**), copy the three `.bat` files from `scripts/windows/` into the folder that holds your `YourLibrary.json`, and double-click them in order. They install everything else themselves (you only need [Python](https://www.python.org/downloads/)).
 
 ## Install
 
 ```bash
-pip install spotify-likes-to-ytmusic   # once published; for now: pip install .
+pip install spotify-likes-to-ytmusic
+# until the first PyPI release:
+pip install https://github.com/noamvb/spotify-likes-to-ytmusic/archive/refs/heads/main.zip
 ```
 
-## Log in to YouTube Music (browser headers)
+## Log in to YouTube Music
 
-The tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser authentication:
+```bash
+spotify-likes-to-ytmusic login
+```
+
+It walks you through copying your browser's request headers (the tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser authentication):
 
 1. Open music.youtube.com signed in, press F12 → **Network**, click **Library**.
-2. Click a `browse` request → **Headers** → **Request headers**. Either use **Raw** and copy everything, or drag-select from `Accept` to the last header (the `:authority`-style rows are skipped automatically).
-3. Run `python -c "from ytmusicapi.setup import main; main()" browser --file browser.json` and paste, then Enter, Ctrl+Z (Windows) / Ctrl+D, Enter.
+2. Chrome/Edge: right-click the `browse` request → **Copy → Copy request headers**. Firefox: **Headers → Request Headers → Raw**, copy everything.
+3. Paste into the terminal and press Enter on an empty line.
+
+The command checks the login with YouTube Music and tells you which account it's signed in to. If the paste is wrong (response headers, a cURL command, a signed-out page), it says what to copy instead and saves nothing. Already have the headers in a file? `spotify-likes-to-ytmusic login --headers-file headers.txt`.
 
 `browser.json` is equivalent to your YouTube login: never share or commit it. When you're done, sign out of YouTube Music and back in to invalidate it, and delete the file.
 
@@ -51,6 +59,10 @@ The tool uses [ytmusicapi](https://github.com/sigma67/ytmusicapi)'s browser auth
 ## Ordering
 
 YouTube Music shows your most recent like first, so the tool likes oldest-first. Spotify's export doesn't preserve like order; if you also export *Extended streaming history*, you can sort by first play as a proxy (see `docs/DECISIONS.md`).
+
+## Getting help
+
+Stuck? [Open an issue](https://github.com/noamvb/spotify-likes-to-ytmusic/issues) or email noamvb1@gmail.com. Never send your `browser.json` or the headers you copied: they work like your password.
 
 ## Disclaimer
 
