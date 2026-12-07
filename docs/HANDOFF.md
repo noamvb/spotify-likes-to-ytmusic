@@ -1,18 +1,23 @@
 # Handoff
 
-_2026-12-06: from a Claude chat session (prototype) to a coding-agent session (open-source release)_
+_2026-12-06: end of the first coding-agent session (Claude Code)_
 
 ## State
-Working prototype, proven on one real 941-song library (94% transferred). Code moved from a single script into `src/spotify_likes_to_ytmusic/cli.py` with a `pyproject.toml`, MIT license, `.gitignore` for credentials/personal data, Windows launchers, and 14 passing offline tests. **No git history yet. Nothing published.**
+Public repo: https://github.com/noamvb/spotify-likes-to-ytmusic. Squash-merged to `main`:
+- #1 CI: pytest on Ubuntu + Windows, Python 3.10–3.13; `.gitattributes` (CRLF for `.bat`).
+- #2 Module split: `spotify_export.py`, `matching.py`, `ytm.py`, `cli.py` (no behaviour change; `cli` re-exports the matching helpers).
+- #3 `login` command (`login.py`): paste diagnostics, live `get_account_info` check before writing, owner-only `browser.json`. Windows launchers use it and install from the GitHub zip until PyPI.
+- #4 Release workflow (`.github/workflows/release.yml`): publishes to PyPI on `v*` tags via Trusted Publishing.
 
-## Suggested first session
-1. `git init`, initial commit on `main` (this tree as-is), create the GitHub repo (public), push.
-2. Feature branch `ci`: GitHub Actions running `pytest` on Ubuntu + Windows, Python 3.10–3.13.
-3. Feature branch `split-modules`: split `cli.py` per PROJECT_STATE gap #2 with no behaviour change (tests must stay green).
-4. Feature branch `login-cmd`: `spotify-likes-to-ytmusic login` wrapping the header paste, with clear errors.
-5. Separate release work: version 0.1.0 tag + PyPI publish (Trusted Publishing from Actions).
+30 offline tests, all green in CI. **Not published to PyPI and not tagged yet.**
+
+## Next
+1. **Release 0.1.0** (owner action first): on pypi.org add a *pending trusted publisher*: project `spotify-likes-to-ytmusic`, owner `noamvb`, repo `spotify-likes-to-ytmusic`, workflow `release.yml`, environment `pypi`. Then tag `v0.1.0` on `main` and push the tag. After it's live, switch the `.bat` install line and README back to `pip install spotify-likes-to-ytmusic`.
+2. **Review UI** (PROJECT_STATE gap #6): local HTML page to review `matches.csv`. Use the `impeccable` design guidelines for it (owner request).
+3. Ordering helper `--history` (gap #4), then saved albums / followed artists (gap #5).
 
 ## Watch out for
-- The Windows `.bat` files now call `python -m spotify_likes_to_ytmusic` and `pip install spotify-likes-to-ytmusic`; until the package is on PyPI they need `pip install .` from a clone. Fix the install line or publish first.
-- Searching from cloud/CI IPs returns degraded YT Music results (song search empty, some requests blocked), so don't write tests that hit the network.
-- Never add real user exports as fixtures.
+- The `login` command has only been tested with invented headers. A real paste in a Windows console (very long cookie line) is still unverified; try it once before the release.
+- `check_login` treats `requests` exceptions as "couldn't check" (saves anyway) and everything else as "headers rejected". If ytmusicapi changes its exception types, revisit this.
+- Searching from cloud/CI IPs returns degraded YT Music results, so tests must stay offline (`FakeYT` pattern).
+- Never add real user exports or headers as fixtures.
