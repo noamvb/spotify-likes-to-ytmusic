@@ -6,7 +6,16 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
                ytmusicapi.search        best_match_thorough                      ytmusicapi.rate_song(LIKE)
 ```
 
-## Pipeline (all in `cli.py` for now)
+## Modules
+| Module | Holds |
+|---|---|
+| `spotify_export.py` | reading `YourLibrary.json` / CSV |
+| `matching.py` | normalisation, scoring, search strategies, row classification (`make_row`, `MATCH_FIELDS`) |
+| `ytm.py` | ytmusicapi client, retries, reading existing likes |
+| `login.py` | `login` command: reads pasted request headers, diagnoses common copy mistakes, writes `browser.json` (owner-only permissions), checks it with `get_account_info` |
+| `cli.py` | argparse, the `match` / `rematch` / `like` commands, CSV writing; re-exports the matching helpers |
+
+## Pipeline
 | Piece | Functions | Notes |
 |---|---|---|
 | Spotify input | `load_spotify_tracks` | `YourLibrary.json` (`tracks[]` with `track`/`artist`/`album`/`uri`) or any CSV with title/artist columns |
