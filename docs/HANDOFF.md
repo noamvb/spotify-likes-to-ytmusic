@@ -1,6 +1,6 @@
 # Handoff
 
-_2026-12-06: end of the first coding-agent session (Claude Code)_
+_2026-12-06: end of the second coding-agent session (Claude Code)_
 
 ## State
 Public repo: https://github.com/noamvb/spotify-likes-to-ytmusic. Squash-merged to `main`:
@@ -8,16 +8,20 @@ Public repo: https://github.com/noamvb/spotify-likes-to-ytmusic. Squash-merged t
 - #2 Module split: `spotify_export.py`, `matching.py`, `ytm.py`, `cli.py` (no behaviour change; `cli` re-exports the matching helpers).
 - #3 `login` command (`login.py`): paste diagnostics, live `get_account_info` check before writing, owner-only `browser.json`. Windows launchers use it and install from the GitHub zip until PyPI.
 - #4 Release workflow (`.github/workflows/release.yml`): publishes to PyPI on `v*` tags via Trusted Publishing.
+- **Review page** (gap #6): `review` subcommand + `scripts/windows/1c_review_matches.bat`. `review.py` serves `review/` (HTML/CSS/JS + self-hosted OFL fonts) from 127.0.0.1 with a per-run token, Host check and a strict CSP. Decisions (add / skip / paste a link / undo) are written straight into `matches.csv`; the new `original_status` column makes undo possible and makes `rematch` leave reviewed rows alone. Design record: `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/…review-index-html.md`.
 
-30 offline tests, all green in CI. **Not published to PyPI and not tagged yet.**
+49 offline tests. **Not published to PyPI and not tagged yet.**
 
 ## Next
 1. **Release 0.1.0** (owner action first): on pypi.org add a *pending trusted publisher*: project `spotify-likes-to-ytmusic`, owner `noamvb`, repo `spotify-likes-to-ytmusic`, workflow `release.yml`, environment `pypi`. Then tag `v0.1.0` on `main` and push the tag. After it's live, switch the `.bat` install line and README back to `pip install spotify-likes-to-ytmusic`.
-2. **Review UI** (PROJECT_STATE gap #6): local HTML page to review `matches.csv`. Use the `impeccable` design guidelines for it (owner request).
+2. Try the review page once on a real `matches.csv` (only invented demo data has been through it).
 3. Ordering helper `--history` (gap #4), then saved albums / followed artists (gap #5).
 
 ## Watch out for
-- The `login` command has only been tested with invented headers. A real paste in a Windows console (very long cookie line) is still unverified; try it once before the release.
+- The live login check was verified with a real existing `browser.json`, but pasting headers into a Windows console (very long cookie line) is still unverified; try it once before the release.
 - `check_login` treats `requests` exceptions as "couldn't check" (saves anyway) and everything else as "headers rejected". If ytmusicapi changes its exception types, revisit this.
+- Review page: the server re-reads `matches.csv` on every request, so edits made in Excel meanwhile are kept; if the file is open in Excel on Windows the save fails with a clear message and nothing changes. Keep it stdlib-only and offline-testable (`tests/test_review.py` runs a real server on port 0).
+- `review.py` (module) and `review/` (data folder, no `__init__.py`) share a name on purpose; assets load via `importlib.resources`. Don't add an `__init__.py` there.
+- Edge on Windows won't render below ~500px wide headless; take phone screenshots with device emulation instead.
 - Searching from cloud/CI IPs returns degraded YT Music results, so tests must stay offline (`FakeYT` pattern).
 - Never add real user exports or headers as fixtures.

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="review-token" content="__TOKEN__">
+<title>Review your matches · spotify-likes-to-ytmusic</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-top">
+    <p class="brand"><span class="brand-dot" aria-hidden="true"></span>Review your matches</p>
+    <div class="progress" aria-live="polite">
+      <p class="progress-text"><span id="decided-count" class="num">0</span> of <span id="total-count" class="num">0</span> decided</p>
+      <div class="progress-track" aria-hidden="true">
+        <span class="progress-add" id="progress-add"></span><span class="progress-pass" id="progress-pass"></span>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Which songs to show" id="tabs"></nav>
+</header>
+
+<main class="desk">
+  <section class="queue" aria-labelledby="queue-heading">
+    <h2 id="queue-heading" class="queue-heading">Songs</h2>
+    <ol class="log" id="log"></ol>
+    <p class="queue-empty" id="queue-empty" hidden></p>
+  </section>
+
+  <section class="booth" id="booth" aria-live="polite">
+    <p class="booth-loading">Loading your matches…</p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

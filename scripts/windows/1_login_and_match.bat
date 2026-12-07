@@ -50,5 +50,5 @@ echo You can leave it running; if it stops, double-click again and it resumes.
 echo.
 %PY% -m spotify_likes_to_ytmusic match YourLibrary.json
 echo.
-echo Finished. Open matches.csv to review the matches, or run 1b_recheck_uncertain.bat first.
+echo Finished. Next, run 1b_recheck_uncertain.bat (optional), then 1c_review_matches.bat.
 pause

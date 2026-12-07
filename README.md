@@ -17,10 +17,10 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 | 0 | Request Spotify *Account data* (Spotify → Privacy settings → Download your data). You'll get `YourLibrary.json`. | – |
 | 1 | `spotify-likes-to-ytmusic login` once, then `spotify-likes-to-ytmusic match YourLibrary.json` → writes `matches.csv` | No |
 | 1b | `spotify-likes-to-ytmusic rematch` → re-searches only uncertain rows, more thoroughly | No |
-| 2 | Review `matches.csv` (set rows to `ok`, or paste a better link into `yt_url`) | No |
+| 2 | `spotify-likes-to-ytmusic review` → opens a page in your browser: listen to each uncertain match and choose **Add it**, **Skip**, or paste a better link. Saves into `matches.csv` as you go (you can also edit the CSV by hand) | No |
 | 3 | `spotify-likes-to-ytmusic like` (try `--dry-run` first) | **Yes** |
 
-**Windows, no terminal:** download this repo (green **Code** button → **Download ZIP**), copy the three `.bat` files from `scripts/windows/` into the folder that holds your `YourLibrary.json`, and double-click them in order. They install everything else themselves (you only need [Python](https://www.python.org/downloads/)).
+**Windows, no terminal:** download this repo (green **Code** button → **Download ZIP**), copy the four `.bat` files from `scripts/windows/` into the folder that holds your `YourLibrary.json`, and double-click them in order. They install everything else themselves (you only need [Python](https://www.python.org/downloads/)).
 
 ## Install
 
@@ -55,6 +55,9 @@ The command checks the login with YouTube Music and tells you which account it's
 | `not_found` | no good match | no |
 | `already_liked` | exact track already liked | skipped |
 | `already_liked_other_version` | you've liked another version (shown in `existing_liked_*`) | skipped unless set to `ok` |
+| `skipped` | you chose **Skip** on the review page | no |
+
+The review page also fills `original_status` with what the row was before you decided, so **Undo** can put it back.
 
 ## Ordering
 

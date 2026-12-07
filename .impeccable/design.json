@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T03:44:11+00:00",
+  "title": "Design System: spotify-likes-to-ytmusic review page",
+  "extensions": {
+    "colorMeta": {
+      "station-navy": {
+        "role": "primary",
+        "displayName": "Station Navy",
+        "canonical": "#14213d",
+        "tonalRamp": [
+          "#070b13",
+          "#1c2435",
+          "#323f5a",
+          "#4d5d7e",
+          "#6c7d9f",
+          "#8e9fc0",
+          "#b8c4dd",
+          "#e8effb"
+        ]
+      },
+      "navy-raised": {
+        "role": "primary",
+        "displayName": "Navy Raised",
+        "canonical": "#1e2f55",
+        "tonalRamp": [
+          "#070b15",
+          "#192339",
+          "#2f3f61",
+          "#495d87",
+          "#687da9",
+          "#899eca",
+          "#b5c4e3",
+          "#e7efff"
+        ]
+      },
+      "navy-track": {
+        "role": "primary",
+        "displayName": "Navy Track",
+        "canonical": "#2c4170",
+        "tonalRamp": [
+          "#060b17",
+          "#18233d",
+          "#2c3e67",
+          "#455c8e",
+          "#647cb0",
+          "#869ed1",
+          "#b2c4e9",
+          "#e5efff"
+        ]
+      },
+      "on-navy": {
+        "role": "neutral",
+        "displayName": "On Navy",
+        "canonical": "#e9edf5",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4045",
+          "#5a5e64",
+          "#7a7d84",
+          "#9b9ea5",
+          "#c2c4c9",
+          "#edeef1"
+        ]
+      },
+      "on-navy-dim": {
+        "role": "neutral",
+        "displayName": "On Navy Dim",
+        "canonical": "#aab6cf",
+        "tonalRamp": [
+          "#090b10",
+          "#1f242f",
+          "#374052",
+          "#535e74",
+          "#727d95",
+          "#939fb6",
+          "#bcc4d5",
+          "#eaeff7"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#f3f5f2",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#232423",
+          "#3f403e",
+          "#5c5e5c",
+          "#7c7e7b",
+          "#9d9f9c",
+          "#c3c4c3",
+          "#eeefee"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111a2e",
+        "tonalRamp": [
+          "#080b11",
+          "#1e2430",
+          "#364053",
+          "#525e76",
+          "#717d97",
+          "#929fb8",
+          "#bbc4d6",
+          "#eaeff8"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Ink Quiet",
+        "canonical": "#44506a",
+        "tonalRamp": [
+          "#080b12",
+          "#1e2432",
+          "#353f55",
+          "#515d78",
+          "#707d99",
+          "#919fba",
+          "#bbc4d8",
+          "#eaeff9"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#d6dbe3",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3c4046",
+          "#5a5e65",
+          "#797e85",
+          "#9a9fa6",
+          "#c1c4c9",
+          "#edeef1"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#b9c1ce",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#21242a",
+          "#3a4049",
+          "#575e69",
+          "#767e8a",
+          "#989fab",
+          "#bfc4cd",
+          "#eceff3"
+        ]
+      },
+      "add-teal": {
+        "role": "secondary",
+        "displayName": "Add Teal",
+        "canonical": "#17766c",
+        "tonalRamp": [
+          "#000f0c",
+          "#002c27",
+          "#004c44",
+          "#026d63",
+          "#368e83",
+          "#60afa4",
+          "#9dd0c8",
+          "#dbf5f0"
+        ]
+      },
+      "add-teal-deep": {
+        "role": "secondary",
+        "displayName": "Add Teal Deep",
+        "canonical": "#0f5f57",
+        "tonalRamp": [
+          "#010e0c",
+          "#032b27",
+          "#044a44",
+          "#206b63",
+          "#458c82",
+          "#6bada4",
+          "#a3cfc8",
+          "#def4f0"
+        ]
+      },
+      "add-soft": {
+        "role": "secondary",
+        "displayName": "Add Soft",
+        "canonical": "#dff0ec",
+        "tonalRamp": [
+          "#090c0b",
+          "#1e2624",
+          "#374340",
+          "#53615e",
+          "#72817e",
+          "#93a29f",
+          "#bcc7c4",
+          "#eaf0ee"
+        ]
+      },
+      "add-on-navy": {
+        "role": "secondary",
+        "displayName": "Add On Navy",
+        "canonical": "#3fb8a8",
+        "tonalRamp": [
+          "#00100c",
+          "#002e27",
+          "#004f44",
+          "#007163",
+          "#009283",
+          "#43b3a4",
+          "#90d4c8",
+          "#d6f7f0"
+        ]
+      },
+      "pass-red": {
+        "role": "secondary",
+        "displayName": "Pass Red",
+        "canonical": "#b8323b",
+        "tonalRamp": [
+          "#1d0103",
+          "#4a020b",
+          "#7c0018",
+          "#a9212f",
+          "#cf484d",
+          "#f26f70",
+          "#ffa7a4",
+          "#ffe1de"
+        ]
+      },
+      "pass-soft": {
+        "role": "secondary",
+        "displayName": "Pass Soft",
+        "canonical": "#f7e3e4",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#2a2222",
+          "#493c3d",
+          "#6a595a",
+          "#8a7879",
+          "#ab999a",
+          "#cdc1c1",
+          "#f3eded"
+        ]
+      },
+      "pass-on-navy": {
+        "role": "secondary",
+        "displayName": "Pass On Navy",
+        "canonical": "#e8737a",
+        "tonalRamp": [
+          "#1b0305",
+          "#450b13",
+          "#741625",
+          "#9f313e",
+          "#c4535c",
+          "#e7787e",
+          "#fbabad",
+          "#ffe3e3"
+        ]
+      },
+      "look-amber": {
+        "role": "secondary",
+        "displayName": "Look Amber",
+        "canonical": "#e3a21c",
+        "tonalRamp": [
+          "#160700",
+          "#3b1b00",
+          "#643200",
+          "#8a4e00",
+          "#ad6f00",
+          "#ce920b",
+          "#e7bd79",
+          "#ffebca"
+        ]
+      },
+      "look-soft": {
+        "role": "secondary",
+        "displayName": "Look Soft",
+        "canonical": "#fbefd2",
+        "tonalRamp": [
+          "#0d0b06",
+          "#292316",
+          "#473f2a",
+          "#675d44",
+          "#877c62",
+          "#a89e84",
+          "#cbc4b1",
+          "#f2eee5"
+        ]
+      },
+      "look-ink": {
+        "role": "secondary",
+        "displayName": "Look Ink",
+        "canonical": "#7a5200",
+        "tonalRamp": [
+          "#130900",
+          "#341f00",
+          "#593800",
+          "#7d5505",
+          "#9f7532",
+          "#c09659",
+          "#dcbf96",
+          "#fbecd7"
+        ]
+      },
+      "on-air-red": {
+        "role": "tertiary",
+        "displayName": "On-Air Red",
+        "canonical": "#e63946",
+        "tonalRamp": [
+          "#200001",
+          "#510003",
+          "#870007",
+          "#b6001f",
+          "#de303f",
+          "#ff5f63",
+          "#ff9f9c",
+          "#ffddda"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The auditioned song's title in the booth, poster scale."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The finished screen's heading."
+      },
+      "tally-figure": {
+        "displayName": "Tally Figure",
+        "purpose": "The xN counts beside the tally marks on the finished screen."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Product name in the navy bar, uppercase."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Button labels and song titles."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Compare-pair field labels and the queue heading, uppercase."
+      },
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "Filter tabs in the bar, uppercase."
+      },
+      "mark": {
+        "displayName": "Mark",
+        "purpose": "ADD / PASS words inside the grease-pencil marks; 1.6rem in the tally."
+      },
+      "library-number": {
+        "displayName": "Library Number",
+        "purpose": "Four-digit zero-padded song numbers in the log."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 1px 2px rgb(17 26 46 / 0.08), 0 6px 18px -6px rgb(17 26 46 / 0.18)",
+        "purpose": "The player well and the decision toast only."
+      },
+      {
+        "name": "on-air-halo",
+        "value": "0 0 0 3px rgb(230 57 70 / 0.25)",
+        "purpose": "Ring around the on-air dot by the product name."
+      },
+      {
+        "name": "current-row-rule",
+        "value": "inset 3px 0 0 #14213d",
+        "purpose": "Navy left rule on the row being auditioned; a rule, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "step",
+        "value": "90ms steps(2)",
+        "purpose": "Every state change: button grounds and borders, progress widths. No easing."
+      },
+      {
+        "name": "pencil-draw",
+        "value": "180ms steps(2) on stroke-dashoffset 1 to 0",
+        "purpose": "A newly made grease-pencil mark draws on in two frames; existing marks render complete."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Drops the draw-on and all transitions."
+      },
+      {
+        "name": "toast-hold",
+        "value": "10000ms with Undo, 6000ms without; paused on hover or focus",
+        "purpose": "How long the decision toast stays."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "860px",
+        "purpose": "Below this the booth moves above the queue, panes scroll with the page, the compare pair stacks, key hints hide, the toast centres."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Add It Button",
+      "kind": "button",
+      "refersTo": "button-add",
+      "description": "The primary decision: like this match.",
+      "html": "<button class=\"ds-btn ds-btn-add\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12.5l5 5L20 6.5\"/></svg>Add it</button>",
+      "css": ".ds-btn{appearance:none;border:2px solid transparent;border-radius:6px;cursor:pointer;font:700 1.1rem/1 \"Atkinson\",system-ui,sans-serif;padding:15px 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background-color 90ms steps(2),border-color 90ms steps(2);} .ds-btn svg{width:20px;height:20px;flex:none;} .ds-btn-add{background:#17766c;color:#fff;min-width:200px;} .ds-btn-add:hover{background:#0f5f57;} .ds-btn:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    },
+    {
+      "name": "Skip Button",
+      "kind": "button",
+      "refersTo": "button-pass",
+      "description": "Decline the match; the song is marked PASS.",
+      "html": "<button class=\"ds-btn ds-btn-pass\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>Skip</button>",
+      "css": ".ds-btn{appearance:none;border:2px solid transparent;border-radius:6px;cursor:pointer;font:700 1.1rem/1 \"Atkinson\",system-ui,sans-serif;padding:15px 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background-color 90ms steps(2),border-color 90ms steps(2);} .ds-btn svg{width:20px;height:20px;flex:none;} .ds-btn-pass{background:#fff;color:#b8323b;border-color:#b8323b;min-width:160px;} .ds-btn-pass:hover{background:#f7e3e4;} .ds-btn:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    },
+    {
+      "name": "Different Link Button",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Opens the link box to paste the right song.",
+      "html": "<button class=\"ds-btn ds-btn-link\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1\"/></svg>Use a different link</button>",
+      "css": ".ds-btn{appearance:none;border:2px solid transparent;border-radius:6px;cursor:pointer;font:700 1.1rem/1 \"Atkinson\",system-ui,sans-serif;padding:15px 22px;display:inline-flex;align-items:center;gap:10px;transition:border-color 90ms steps(2);} .ds-btn svg{width:20px;height:20px;flex:none;} .ds-btn-link{background:#fff;color:#14213d;border-color:#b9c1ce;} .ds-btn-link:hover{border-color:#14213d;} .ds-btn:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    },
+    {
+      "name": "Filter Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Station-caps tabs hanging from the navy bar; the current tab joins the sheet.",
+      "html": "<nav class=\"ds-bar\"><button class=\"ds-tab\" aria-current=\"page\">Needs a look <span class=\"ds-count ds-count-look\">3</span></button><button class=\"ds-tab\">Not found <span class=\"ds-count ds-count-look\">2</span></button><button class=\"ds-tab\">Matched automatically <span class=\"ds-count\">885</span></button></nav>",
+      "css": ".ds-bar{background:#14213d;padding:14px 16px 0;display:flex;gap:2px;} .ds-tab{appearance:none;border:0;background:transparent;color:#aab6cf;font:600 1.05rem/1 \"Station\",\"Barlow Condensed\",sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:12px 16px 13px;border-radius:6px 6px 0 0;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;} .ds-tab:hover{color:#e9edf5;background:#1e2f55;} .ds-tab[aria-current=page]{background:#f3f5f2;color:#111a2e;} .ds-tab:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;} .ds-count{font:700 .8rem/1.2 \"Atkinson\",sans-serif;letter-spacing:0;min-width:1.9em;padding:2px 7px;border-radius:99px;background:#2c4170;color:#e9edf5;font-variant-numeric:tabular-nums;text-align:center;} .ds-count-look{background:#e3a21c;color:#111a2e;}"
+    },
+    {
+      "name": "Log Row with Grease-Pencil Mark",
+      "kind": "custom",
+      "refersTo": "log-row",
+      "description": "A queue row: library number, title over artist, and the ADD ring that undoes the decision in one click.",
+      "html": "<ol class=\"ds-log\"><li class=\"ds-item\"><div class=\"ds-row\"><span class=\"ds-no\">0002</span><span class=\"ds-song\"><b>Neon Rain (feat. Lio)</b><span>Mira Sol</span></span></div><button class=\"ds-mark ds-mark-add\" aria-label=\"Undo: added Neon Rain\"><span class=\"ds-word\">Add</span><svg class=\"ds-pencil\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"m\" pathLength=\"1\" d=\"M60 5C30 2 6 9 5 21c-1 12 22 17 48 16 26-1 44-8 43-19C95 8 74 3 47 6\"/><path class=\"t\" pathLength=\"1\" d=\"M57 7C32 5 10 11 9 21c0 10 20 14 44 13 23-1 40-7 39-16\"/></svg></button></li><li class=\"ds-item\"><div class=\"ds-row ds-current\"><span class=\"ds-no\">0006</span><span class=\"ds-song\"><b>Ce soir à Lyon</b><span>Les Quatre Saisons</span></span></div></li></ol>",
+      "css": ".ds-log{list-style:none;margin:0;padding:0;background:#f3f5f2;} .ds-item{position:relative;} .ds-row{display:grid;grid-template-columns:3.6rem 1fr 4.4rem;align-items:center;gap:10px;padding:11px 20px;border-bottom:1px solid #d6dbe3;font:400 1rem/1.5 \"Atkinson\",system-ui,sans-serif;color:#111a2e;} .ds-row:hover{background:#fff;} .ds-current{background:#fff;box-shadow:inset 3px 0 0 #14213d;} .ds-current .ds-no::before{content:\"\";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e63946;margin-right:6px;vertical-align:2px;} .ds-no{font:600 .95rem/1 \"Station\",\"Barlow Condensed\",sans-serif;color:#44506a;font-variant-numeric:tabular-nums;} .ds-song b{display:block;} .ds-song span{display:block;color:#44506a;font-size:.9rem;} .ds-mark{position:absolute;right:14px;top:50%;transform:translateY(-50%);appearance:none;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;width:4.6rem;min-height:44px;padding:0;font:700 1.05rem/1 \"Station\",\"Barlow Condensed\",sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;} .ds-mark>*{grid-area:1/1;} .ds-word{padding:0 8px;} .ds-mark-add{color:#17766c;} .ds-mark:hover{background:#fff;} .ds-mark:hover .ds-word{text-decoration:underline;text-underline-offset:3px;} .ds-mark:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;} .ds-pencil{width:100%;height:32px;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-3deg);} .ds-pencil .m{stroke-width:2.4;} .ds-pencil .t{stroke-width:1.2;opacity:.7;} .ds-pencil path{stroke-dasharray:1;animation:ds-draw 180ms steps(2) both;} @keyframes ds-draw{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}"
+    },
+    {
+      "name": "PASS Mark",
+      "kind": "custom",
+      "refersTo": "mark-pass",
+      "description": "The rising strike with a hooked tail through PASS, in Pass Red; also a one-click undo.",
+      "html": "<button class=\"ds-mark ds-mark-pass\" aria-label=\"Undo: skipped Ce soir à Lyon\"><span class=\"ds-word\">Pass</span><svg class=\"ds-pencil\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"m\" pathLength=\"1\" d=\"M3 24C25 21 52 19 97 15\"/><path class=\"t\" pathLength=\"1\" d=\"M5 26c24-3 50-6 89-9l3-2\"/></svg></button>",
+      "css": ".ds-mark{appearance:none;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;width:4.6rem;min-height:44px;padding:0;font:700 1.05rem/1 \"Station\",\"Barlow Condensed\",sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;} .ds-mark>*{grid-area:1/1;} .ds-word{padding:0 8px;} .ds-mark-pass{color:#b8323b;} .ds-mark:hover{background:#fff;} .ds-mark:hover .ds-word{text-decoration:underline;text-underline-offset:3px;} .ds-mark:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;} .ds-pencil{width:100%;height:32px;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;} .ds-pencil .m{stroke-width:2.4;} .ds-pencil .t{stroke-width:1.2;opacity:.7;} .ds-pencil path{stroke-dasharray:1;animation:ds-draw 180ms steps(2) both;} @keyframes ds-draw{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}"
+    },
+    {
+      "name": "Segmented Progress",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "One segment per uncertain song, 2px navy gaps; ADD then PASS fill in their on-navy tints.",
+      "html": "<div class=\"ds-progress\"><p class=\"ds-ptext\"><b>2</b> of <b>6</b> decided</p><div class=\"ds-track\" style=\"--segs:6\"><span class=\"ds-padd\" style=\"width:16.67%\"></span><span class=\"ds-ppass\" style=\"width:16.67%\"></span></div></div>",
+      "css": ".ds-progress{background:#14213d;padding:14px 16px;display:flex;align-items:center;gap:14px;max-width:460px;} .ds-ptext{margin:0;color:#aab6cf;white-space:nowrap;font:400 1rem/1.5 \"Atkinson\",sans-serif;} .ds-ptext b{color:#e9edf5;font-variant-numeric:tabular-nums;} .ds-track{position:relative;flex:1;height:10px;background:#2c4170;overflow:hidden;display:flex;} .ds-track::after{content:\"\";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(100% / var(--segs) - 2px),#14213d calc(100% / var(--segs) - 2px) calc(100% / var(--segs)));} .ds-padd{background:#3fb8a8;transition:width 90ms steps(2);} .ds-ppass{background:#e8737a;transition:width 90ms steps(2);}"
+    },
+    {
+      "name": "Compare Pair",
+      "kind": "card",
+      "refersTo": "compare-pair",
+      "description": "What Spotify had beside what was found, in one ruled paper box.",
+      "html": "<div class=\"ds-compare\"><div class=\"ds-side\"><p class=\"ds-label\">From Spotify</p><p class=\"ds-title\">Neon Rain (feat. Lio)</p><p class=\"ds-meta\">Mira Sol · Night Drives</p><p class=\"ds-links\"><a href=\"#\">Open in Spotify</a></p></div><div class=\"ds-side\"><p class=\"ds-label\">Found on YouTube Music</p><p class=\"ds-title\">Neon Rain</p><p class=\"ds-meta\">Mira Sol · Match 66%</p><p class=\"ds-links\"><a href=\"#\">Open in YouTube Music</a></p></div></div>",
+      "css": ".ds-compare{display:grid;grid-template-columns:1fr 1fr;max-width:720px;border:1px solid #b9c1ce;border-radius:6px;background:#fff;font:400 1rem/1.5 \"Atkinson\",system-ui,sans-serif;color:#111a2e;} .ds-side{padding:16px 18px;min-width:0;} .ds-side+.ds-side{border-left:1px solid #d6dbe3;} .ds-label{margin:0 0 6px;font:600 .9rem/1 \"Station\",\"Barlow Condensed\",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#44506a;} .ds-title{margin:0;font-weight:700;font-size:1.1rem;} .ds-meta{margin:2px 0 0;color:#44506a;font-variant-numeric:tabular-nums;} .ds-links{margin:10px 0 0;font-size:.95rem;} .ds-links a{color:#2c4170;text-underline-offset:.18em;text-decoration-thickness:1px;} .ds-links a:hover{text-decoration-thickness:2px;} .ds-links a:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    },
+    {
+      "name": "Link Input",
+      "kind": "input",
+      "refersTo": "input-link",
+      "description": "The paste-a-link field with its compact Add submit.",
+      "html": "<form class=\"ds-linkbox\"><label for=\"ds-link\">Link to the right song</label><p class=\"ds-help\">Find the song on YouTube Music, copy the address, and paste it here.</p><div class=\"ds-lrow\"><input id=\"ds-link\" placeholder=\"https://music.youtube.com/watch?v=…\"><button type=\"button\" class=\"ds-lbtn\">Use this link</button></div></form>",
+      "css": ".ds-linkbox{max-width:720px;padding:16px 18px;border:1px solid #b9c1ce;border-radius:6px;background:#fff;font:400 1rem/1.5 \"Atkinson\",system-ui,sans-serif;color:#111a2e;} .ds-linkbox label{display:block;font-weight:700;} .ds-help{margin:2px 0 10px;color:#44506a;font-size:.95rem;} .ds-lrow{display:flex;gap:10px;flex-wrap:wrap;} .ds-linkbox input{flex:1 1 280px;font:inherit;padding:11px 12px;border:2px solid #b9c1ce;border-radius:6px;background:#fff;color:#111a2e;} .ds-linkbox input::placeholder{color:#6b7488;} .ds-linkbox input:focus-visible{border-color:#14213d;outline:3px solid #e3a21c;outline-offset:0;} .ds-lbtn{appearance:none;border:2px solid transparent;border-radius:6px;background:#17766c;color:#fff;font:700 1rem/1 \"Atkinson\",sans-serif;padding:11px 18px;cursor:pointer;transition:background-color 90ms steps(2);} .ds-lbtn:hover{background:#0f5f57;} .ds-lbtn:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    },
+    {
+      "name": "Decision Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Confirms a decision with an Undo; pauses while hovered or focused.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Added “Neon Rain”.</span><button class=\"ds-tundo\">Undo</button></div>",
+      "css": ".ds-toast{display:inline-flex;align-items:center;gap:16px;background:#111a2e;color:#fff;padding:10px 10px 10px 18px;border-radius:6px;box-shadow:0 1px 2px rgb(17 26 46 / .08),0 6px 18px -6px rgb(17 26 46 / .18);font:400 1rem/1.5 \"Atkinson\",sans-serif;} .ds-tundo{font:700 1rem/1 \"Station\",\"Barlow Condensed\",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer;} .ds-tundo:hover{background:rgba(255,255,255,.12);border-color:#fff;} .ds-tundo:focus-visible{outline:3px solid #e3a21c;outline-offset:2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Music Meeting Add Sheet",
+    "overview": "The review page is a radio station's weekly music meeting. Every uncertain match is a candidate: it gets auditioned beside what Spotify had, then marked ADD or PASS on the week's log sheet in grease pencil. A navy station shell holds an off-white sheet. On the left the queue runs as log rows with library numbers, and on the right the booth shows the song being auditioned. The page is built to be the opposite of a spreadsheet in a browser or a grey admin list.\n\nDensity is medium. Each row carries a number, a title, an artist and a mark; nothing else. The booth runs the song title at poster size in condensed station caps and leaves reading text in a sturdy, highly legible sans. State is carried by colour and nothing more ornate: teal means ADD, red means PASS, amber means \"needs a look\", and each colour holds that meaning everywhere it appears. Motion is a 90ms two-step change with no easing, like acetate cels swapping.\n\n**Provenance.** The surface ships no raster imagery, so there is no raster provenance to record. Every visual is CSS or inline SVG written for this page: the shell, the rules, the segmented progress track, the grease-pencil strokes (hand-drawn path data in `app.js`), the button icons and the on-air dot. The two typefaces are self-hosted TTFs under the SIL Open Font License, with the licence texts beside them in `review/fonts/`: Atkinson Hyperlegible 400/700 and Barlow Condensed 600/700, the latter served as \"Station\". The page's content security policy allows only its own origin plus a youtube-nocookie frame, so no external fonts, scripts or images load. The only outside pixels are the embedded player, which is content, not design.",
+    "keyCharacteristics": [
+      "Navy station shell over an off-white log sheet, separated by ruled lines, not cards.",
+      "Three state colours, each locked to one meaning: teal ADD, red PASS, amber needs-a-look.",
+      "Condensed station caps (Barlow Condensed, served as \"Station\") for titles, labels, marks and numbers; Atkinson Hyperlegible for reading.",
+      "Strict zero-padded library numbering (0002) in tabular figures.",
+      "A hand-drawn grease-pencil mark is the signature, and it also undoes the decision.",
+      "90ms stepped transitions (`steps(2)`), never eased."
+    ],
+    "rules": [
+      {
+        "name": "The One Colour Per State Rule",
+        "body": "Teal is only ADD, red is only PASS, amber is only \"needs a look\", the bright red dot is only \"on air\". A new surface uses these colours for these meanings and for nothing decorative.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lighter-On-Navy Rule",
+        "body": "When a state colour sits on navy, it uses its On Navy tint (add-on-navy, pass-on-navy), never the sheet value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number a person compares (progress counts, tab counts, library numbers, match scores, tally figures) uses `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Library Number Rule",
+        "body": "Song numbers are zero-padded to four digits (0002), in the log rows and after the artist on the booth's artist line. The number is the song's position in the Spotify likes, plus one.",
+        "section": "typography"
+      },
+      {
+        "name": "The Station Speaks In Caps Rule",
+        "body": "Uppercase belongs to Station only, for names, labels, tabs and marks. Atkinson is never set in caps.",
+        "section": "typography"
+      },
+      {
+        "name": "The Nothing Disappears Rule",
+        "body": "Deciding a song never removes it. The row stays in its list with a mark, the count moves, and the progress track fills.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ruled Sheet Rule",
+        "body": "Lists are separated by lines on one surface, never by stacked cards with shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** mark every decision with the grease-pencil stroke in its state colour, and make that mark the one-click undo.",
+      "**Do** keep each state colour locked to its meaning: Add Teal for ADD, Pass Red for PASS, Look Amber for needs-a-look, On-Air Red for the song being auditioned.",
+      "**Do** set every comparable number in tabular figures, and number songs as four zero-padded digits (0002).",
+      "**Do** step state changes over 90ms in two frames (`steps(2)`), and drop them under `prefers-reduced-motion`.",
+      "**Do** separate list items with 1px ruled lines on the sheet, and raise a surface only by switching it to Paper white.",
+      "**Do** draw every visual in CSS or inline SVG; the page ships no raster images.",
+      "**Do** keep touch targets at 44px or more for marks and the toast's Undo."
+    ],
+    "donts": [
+      "**Don't** remove a decided song from view; mark it and leave it in the list.",
+      "**Don't** use eased curves or long fades for state changes.",
+      "**Don't** set Atkinson in uppercase, or set reading text in Station.",
+      "**Don't** use teal, red or amber as decoration, or put the full sheet-value state colours on navy.",
+      "**Don't** separate rows with shadowed cards.",
+      "**Don't** use Spotify or YouTube logos or brand colours; the page names them in plain text only."
+    ]
+  }
+}
