@@ -26,6 +26,10 @@ spotify-likes-to-ytmusic = "spotify_likes_to_ytmusic.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/spotify_likes_to_ytmusic"]
 
+[tool.hatch.build.targets.sdist]
+# Only what a user or packager needs; keeps design tooling and agent files out of PyPI.
+include = ["src/", "tests/", "scripts/windows/", "docs/", "README.md", "LICENSE", "pyproject.toml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
