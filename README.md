@@ -10,6 +10,10 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 
 > Status: early (0.1). It moved 885 of one user's 941 liked songs (94%), with the rest left for manual review.
 
+![The review page: uncertain matches listed on the left, the open song compared side by side with Add it, Skip and Use a different link buttons](https://raw.githubusercontent.com/noamvb/spotify-likes-to-ytmusic/main/docs/assets/review-page.png)
+
+*The review page, shown with invented demo songs.*
+
 ## How it works
 
 | Step | Command | Changes your account? |
