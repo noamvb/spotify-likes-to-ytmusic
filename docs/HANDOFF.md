@@ -10,15 +10,17 @@ Public repo: https://github.com/noamvb/spotify-likes-to-ytmusic. Squash-merged t
 - #4 Release workflow (`.github/workflows/release.yml`): publishes to PyPI on `v*` tags via Trusted Publishing.
 - **Review page** (gap #6): `review` subcommand + `scripts/windows/1c_review_matches.bat`. `review.py` serves `review/` (HTML/CSS/JS + self-hosted OFL fonts) from 127.0.0.1 with a per-run token, Host check and a strict CSP. Decisions (add / skip / paste a link / undo) are written straight into `matches.csv`; the new `original_status` column makes undo possible and makes `rematch` leave reviewed rows alone. Design record: `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/…review-index-html.md`.
 
-49 offline tests. **Not published to PyPI and not tagged yet.**
+- #7 sdist limited to code, tests, launchers and docs.
+- **v0.1.0 released to PyPI** (https://pypi.org/project/spotify-likes-to-ytmusic/); launchers and README now `pip install spotify-likes-to-ytmusic`.
+
+49 offline tests.
 
 ## Next
-1. **Release 0.1.0** (owner action first): on pypi.org add a *pending trusted publisher*: project `spotify-likes-to-ytmusic`, owner `noamvb`, repo `spotify-likes-to-ytmusic`, workflow `release.yml`, environment `pypi`. Then tag `v0.1.0` on `main` and push the tag. After it's live, switch the `.bat` install line and README back to `pip install spotify-likes-to-ytmusic`.
-2. Try the review page once on a real `matches.csv` (only invented demo data has been through it).
-3. Ordering helper `--history` (gap #4), then saved albums / followed artists (gap #5).
+1. Try the review page once on a real `matches.csv` (only invented demo data has been through it).
+2. Ordering helper `--history` (gap #4), then saved albums / followed artists (gap #5).
 
 ## Watch out for
-- The live login check was verified with a real existing `browser.json`, but pasting headers into a Windows console (very long cookie line) is still unverified; try it once before the release.
+- The live login check was verified with a real existing `browser.json`, but pasting headers into a Windows console (very long cookie line) is still unverified; try it once.
 - `check_login` treats `requests` exceptions as "couldn't check" (saves anyway) and everything else as "headers rejected". If ytmusicapi changes its exception types, revisit this.
 - Review page: the server re-reads `matches.csv` on every request, so edits made in Excel meanwhile are kept; if the file is open in Excel on Windows the save fails with a clear message and nothing changes. Keep it stdlib-only and offline-testable (`tests/test_review.py` runs a real server on port 0).
 - `review.py` (module) and `review/` (data folder, no `__init__.py`) share a name on purpose; assets load via `importlib.resources`. Don't add an `__init__.py` there.
