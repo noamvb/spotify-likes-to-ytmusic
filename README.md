@@ -26,8 +26,6 @@ Move your **Spotify Liked Songs** into **YouTube Music** as real 👍 likes (in 
 
 ```bash
 pip install spotify-likes-to-ytmusic
-# until the first PyPI release:
-pip install https://github.com/noamvb/spotify-likes-to-ytmusic/archive/refs/heads/main.zip
 ```
 
 ## Log in to YouTube Music

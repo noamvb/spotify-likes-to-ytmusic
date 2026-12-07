@@ -12,7 +12,7 @@ _Last updated: 2026-12-06 (after PRs #1–#4)_
 - Resume works for `match`, `rematch` and `like`.
 
 ## Known gaps / ideas (not started)
-1. **Packaging & release**: CI and the release workflow are in; PyPI trusted publisher + `v0.1.0` tag still to do.
+1. ~~**Packaging & release**~~: done. `v0.1.0` is on PyPI (Trusted Publishing from `release.yml`); later releases: bump `version` in `pyproject.toml`, merge, tag `vX.Y.Z` on `main`.
 2. ~~**Module split**~~: done (no behaviour change).
 3. ~~**Login UX**~~: done. `login` subcommand (`login.py`) with paste diagnostics and a live account check.
 4. **Ordering helper**: optional `--history <Extended Streaming History dir>` to sort likes by first play (prototype logic lives in DECISIONS.md D5).
