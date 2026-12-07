@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>spotify-likes-to-ytmusic</title>
+  <!-- Navy station shell, an off-white note, and the review page's grease-pencil ring (hand-drawn path). -->
+  <rect width="256" height="256" rx="52" fill="#14213d"/>
+  <g fill="#f3f5f2">
+    <ellipse cx="106" cy="170" rx="31" ry="23" transform="rotate(-22 106 170)"/>
+    <rect x="124" y="62" width="15" height="112" rx="3"/>
+    <path d="M139 62c18 8 46 20 46 52c0 8-2 14-5 19c1-22-17-34-41-37z"/>
+  </g>
+  <g fill="none" stroke="#3fb8a8" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M156 34C88 24 30 70 34 134c4 62 70 96 132 82c56-13 76-66 56-116c-17-42-58-62-112-56"/>
+    <path stroke-width="5" opacity="0.7" d="M150 44C92 38 44 78 46 132c2 52 58 80 112 70c48-9 66-52 50-94"/>
+  </g>
+</svg>
