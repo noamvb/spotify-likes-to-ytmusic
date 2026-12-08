@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spotify-likes-to-ytmusic"
-version = "0.1.0"
+version = "0.1.1"
 description = "Move your Spotify Liked Songs into YouTube Music as real likes, from Spotify's free data export (no Spotify developer app or Premium needed)."
 readme = "README.md"
 license = "MIT"
