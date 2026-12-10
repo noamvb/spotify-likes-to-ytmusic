@@ -1,11 +1,14 @@
 # Project state
 
-_Last updated: 2026-12-06 (after PRs #1–#4)_
+_Last updated: 2026-12-10 (after PRs #1–#12 and the v0.1.1 release)_
 
 ## What exists
 - `src/spotify_likes_to_ytmusic/`: CLI with `login`, `match`, `rematch`, `review`, `like` subcommands, split into `spotify_export.py`, `matching.py`, `ytm.py`, `cli.py` (originally a standalone script, `transfer_likes.py`).
 - `scripts/windows/*.bat`: double-click launchers for non-technical Windows users.
-- `tests/`: 27 offline tests (matching rules, end-to-end flow with a fake client, login parsing).
+- `src/spotify_likes_to_ytmusic/review.py` + `review/`: local review page for uncertain matches.
+- `src/spotify_likes_to_ytmusic/matches_file.py`: guards `matches.csv` so resuming with a different Spotify export can't reuse stale matches (PR #12).
+- `tests/`: 60 offline test cases (matching rules, end-to-end flow with a fake client, login parsing, resume guard, review server).
+- Releases: `v0.1.0` and `v0.1.1` on PyPI and as GitHub Releases.
 
 ## Proven
 - Real run, 941 Spotify likes → 774 newly liked + 98 already present = **885 (94%)**; 56 left for manual review (mostly songs only available as fan uploads, or not on YouTube Music).

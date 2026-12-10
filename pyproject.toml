@@ -8,7 +8,7 @@ version = "0.1.1"
 description = "Move your Spotify Liked Songs into YouTube Music as real likes, from Spotify's free data export (no Spotify developer app or Premium needed)."
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "Noam de Villeneuve Bargemon", email = "noamvb1@gmail.com" }]
+authors = [{ name = "Noam de Villeneuve Bargemon" }]
 requires-python = ">=3.10"
 dependencies = ["ytmusicapi>=1.10"]
 classifiers = ["Programming Language :: Python :: 3", "Topic :: Multimedia :: Sound/Audio", "Environment :: Console"]

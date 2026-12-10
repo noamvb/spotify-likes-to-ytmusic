@@ -1,5 +1,15 @@
 # Handoff
 
+_2026-12-10: docs tidy-up (Claude)_
+
+- Since the entry below: PR #12 (resume guard for a different export) merged, and `v0.1.1` released to PyPI.
+- README: the contact line now points only to GitHub issues (no personal email); the Ordering section says plainly that sorting by first play is a manual step for now (D5 snippet), not a built-in option.
+- `pyproject.toml`: author kept, email removed. This only affects the next PyPI release; 0.1.0 and 0.1.1 keep their metadata.
+- `PROJECT_STATE.md` brought up to date (60 test cases, review page, resume guard, releases).
+- Next steps are unchanged from the entry below.
+
+---
+
 _2026-12-06: end of the second coding-agent session (Claude Code)_
 
 ## State

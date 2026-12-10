@@ -68,11 +68,11 @@ The review page also fills `original_status` with what the row was before you de
 
 ## Ordering
 
-YouTube Music shows your most recent like first, so the tool likes oldest-first. Spotify's export doesn't preserve like order; if you also export *Extended streaming history*, you can sort by first play as a proxy (see `docs/DECISIONS.md`).
+YouTube Music shows your most recent like first, so the tool likes oldest-first. Spotify's export doesn't preserve like order. There is no built-in option to fix that yet: if you also export *Extended streaming history*, you can sort `YourLibrary.json` by first play yourself before running `match`, using the short snippet in `docs/DECISIONS.md` (D5).
 
 ## Getting help
 
-Stuck? [Open an issue](https://github.com/noamvb/spotify-likes-to-ytmusic/issues) or email noamvb1@gmail.com. Never send your `browser.json` or the headers you copied: they work like your password.
+Stuck? [Open an issue](https://github.com/noamvb/spotify-likes-to-ytmusic/issues). Never paste your `browser.json` or the headers you copied into an issue: they work like your password.
 
 ## Disclaimer
 
