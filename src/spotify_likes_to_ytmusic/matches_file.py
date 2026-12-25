@@ -17,7 +17,7 @@ def write_csv(path: Path, rows):
     open in Excel on Windows) the original is untouched and the temp file is removed."""
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        with tmp.open("w", encoding="utf-8", newline="") as f:
+        with tmp.open("w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=MATCH_FIELDS, restval="", extrasaction="ignore")
             w.writeheader()
             w.writerows(rows)

@@ -18,9 +18,9 @@ Auth:  run the "login" step once; it saves browser.json (ytmusicapi browser auth
 
 import argparse
 import csv
-import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from . import matching
@@ -32,7 +32,7 @@ from .matching import (  # noqa: F401  (re-exported for tests and callers)
 )
 from .login import cmd_login
 from .matches_file import read_matches, write_csv
-from .review import cmd_review
+from .review import cmd_review, row_video_id
 from .spotify_export import load_spotify_tracks
 from .ytm import fetch_existing_likes, get_client, with_retries  # noqa: F401
 
@@ -75,6 +75,84 @@ def resume_matches(out_path, tracks):
     )
 
 
+def snapshot(row):
+    """A row as it reads back from the file."""
+    return tuple("" if row.get(f) is None else str(row.get(f)) for f in MATCH_FIELDS)
+
+def song_key(r):
+    """Which song a row is about, wherever it sits in the file."""
+    key = r.get("spotify_uri") or "\t".join(
+        r.get("spotify_" + field) or "" for field in ("title", "artist", "album"))
+    return " ".join(key.splitlines())
+
+class CannotSave(Exception):
+    pass
+
+def read_before_save(path, columns, songs):
+    """The file as it is now, refused unless it is still the whole table this run knows:
+    every one of `columns`, and every song in `songs` (song_key -> how many rows)."""
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            rows, found = list(reader), set(reader.fieldnames or [])
+    except FileNotFoundError:
+        raise CannotSave("it is no longer there")
+    except OSError:
+        raise CannotSave("it can't be opened (is it open in Excel?)")
+    except (UnicodeError, csv.Error):
+        raise CannotSave("it can no longer be read as a UTF-8 CSV")
+    if not columns <= found:
+        raise CannotSave("its columns have changed (was it saved with ';' between them?)")
+    if any(r[column] is None for r in rows for column in columns):
+        raise CannotSave("a row in it is cut short")
+    missing = songs - Counter(map(song_key, rows))
+    if missing:
+        raise CannotSave(f"{sum(missing.values())} songs are missing from it")
+    return rows
+
+def replace_file(path, rows):
+    try:
+        write_csv(path, rows)
+    except OSError:
+        raise CannotSave("it can't be written (is it open in Excel?)")
+
+def set_aside(path, rows, reason):
+    """Keep this run's results in a new file beside `path`, and stop with an error."""
+    side, n = path.with_name(f"{path.stem}-unsaved-results.csv"), 1
+    while side.exists():
+        n += 1
+        side = path.with_name(f"{path.stem}-unsaved-results-{n}.csv")
+    try:
+        write_csv(side, rows)
+    except OSError as e:
+        sys.exit(f"\nCouldn't save to {path}: {reason}. It was left as it is, and {side} couldn't "
+                 f"be written either ({e.strerror}).")
+    sys.exit(f"\nCouldn't save to {path}: {reason}. It was left as it is.\n"
+             f"This run's results are in {side} instead.")
+
+def save_matches(path, rows, seen, columns):
+    """Write a `match` run's rows, keeping any that were decided or edited in the file since this
+    run last read or wrote them (`seen`: order -> snapshot). Returns what was written."""
+    out, ours = [], {}
+    try:
+        current = {}
+        if seen:  # otherwise there is nothing of ours in the file yet
+            songs = Counter(song_key(dict(zip(MATCH_FIELDS, row))) for row in seen.values())
+            current = {r.get("order"): r for r in read_before_save(path, columns, songs)}
+        for row in rows:
+            key = row["order"]
+            theirs = current.get(key)
+            if key in seen and theirs is not None and snapshot(theirs) != seen[key]:
+                out.append(theirs)
+            else:
+                out.append(row)
+                ours[key] = snapshot(row)
+        replace_file(path, out)
+    except CannotSave as e:
+        set_aside(path, rows, e)
+    seen.update(ours)
+    return out
+
 def cmd_match(args):
     tracks = load_spotify_tracks(Path(args.input))
     if not tracks:
@@ -88,6 +166,9 @@ def cmd_match(args):
     if out_path.exists() and not args.restart:
         done = resume_matches(out_path, tracks)
         print(f"Resuming: {len(done)} already matched in {out_path}")
+    rematch_log = out_path.with_name("rematch_done.txt")
+    if not done and rematch_log.exists():  # starting afresh: every song may be re-checked again
+        rematch_log.write_text("", encoding="utf-8")
 
     yt = get_client(Path(args.auth))
     print("Reading your existing YouTube Music likes for the duplicate check...")
@@ -95,6 +176,10 @@ def cmd_match(args):
     existing_ids = {t["videoId"] for t in existing}
     print(f"   {len(existing)} songs already liked")
     rows = []
+    seen = {key: snapshot(row) for key, row in done.items()}
+    columns = set(MATCH_FIELDS)
+    if done:
+        columns &= set(next(iter(done.values())))
     for i, sp in enumerate(tracks):
         key = str(i)
         if key in done:
@@ -104,7 +189,7 @@ def cmd_match(args):
         # Safety check: if "songs" search never returns anything, YouTube Music is giving
         # us a degraded/signed-out view and matches would all be random video uploads.
         if matching.SONG_SEARCHES >= 8 and matching.EMPTY_SONG_SEARCHES == matching.SONG_SEARCHES:
-            write_csv(out_path, rows)
+            save_matches(out_path, rows, seen, columns)
             sys.exit("\nStopping: YouTube Music returned no 'song' results for the first 8 searches, "
                      "so matches would only be random video uploads.\nYour browser.json is probably "
                      "expired or for the wrong account -- redo 'ytmusicapi browser' and run again "
@@ -118,10 +203,10 @@ def cmd_match(args):
               f"{row['yt_title']} / {row['yt_artists']}")
         # save as we go so a crash loses nothing
         if (i + 1) % 10 == 0:
-            write_csv(out_path, rows)
+            save_matches(out_path, rows, seen, columns)
         time.sleep(args.delay)
 
-    write_csv(out_path, rows)
+    rows = save_matches(out_path, rows, seen, columns)
     counts = {s: sum(1 for r in rows if r["status"] == s)
               for s in ("ok", "review", "not_found", "already_liked", "already_liked_other_version")}
     print("\nDone. " + "  ".join(f"{k}={v}" for k, v in counts.items()))
@@ -134,12 +219,21 @@ def cmd_match(args):
 # Phase 1b: rematch (only the uncertain rows, searched more thoroughly)
 # --------------------------------------------------------------------------
 
-def needs_rematch(r):
+def needs_rematch(r, ok=0.85):
     if r.get("original_status"):  # decided by the user on the review page: never re-search
+        return False
+    url = (r.get("yt_url") or "").strip()
+    if url and url != f"https://music.youtube.com/watch?v={r.get('yt_videoId')}":  # edited by hand
         return False
     if r["status"] in ("review", "not_found"):
         return True
     if r["status"] == "ok":  # karaoke/cover matches that slipped through older versions
+        try:
+            score = float(r.get("score") or 0)
+        except ValueError:
+            return False
+        if score < ok:  # too low to have been automatic, so it was approved by hand
+            return False
         sp = {"title": r["spotify_title"], "artist": r["spotify_artist"]}
         return cover_penalty(sp, r["yt_title"], r["yt_artists"]) > 0 or fan_penalty(sp, r["yt_title"]) > 0
     return False
@@ -149,8 +243,8 @@ def cmd_rematch(args):
     with path.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     done_path = path.with_name("rematch_done.txt")
-    done = set(done_path.read_text().split()) if done_path.exists() else set()
-    todo = [r for r in rows if needs_rematch(r) and r["order"] not in done]
+    done = set(done_path.read_text(encoding="utf-8").split("\n")) if done_path.exists() else set()
+    todo = [r for r in rows if needs_rematch(r, args.ok) and song_key(r) not in done]
     print(f"{len(todo)} rows to re-check (review, not_found, and karaoke/fan matches).")
     if not todo:
         return
@@ -158,28 +252,55 @@ def cmd_rematch(args):
     print("Reading your existing YouTube Music likes for the duplicate check...")
     existing = fetch_existing_likes(yt)
     existing_ids = {t["videoId"] for t in existing}
-    index = {r["order"]: i for i, r in enumerate(rows)}
     C = {"ok": 0, "review": 0, "not_found": 0, "already_liked": 0, "already_liked_other_version": 0}
-    with done_path.open("a") as done_f:
-        for n, r in enumerate(todo, 1):
-            sp = {"title": r["spotify_title"], "artist": r["spotify_artist"],
-                  "album": r["spotify_album"], "uri": r["spotify_uri"]}
-            res, sc, src = with_retries(best_match_thorough, yt, sp)
-            new = make_row(r["order"], sp, res, sc, src, args, existing, existing_ids)
-            # never make a row worse: keep the old match if the new one scores lower
-            if float(new["score"]) < float(r["score"] or 0) and r["status"] != "ok":
-                new = dict(r)
-            rows[index[r["order"]]] = new
-            C[new["status"]] += 1
-            mark = {"ok": "✓", "review": "?", "not_found": "✗",
-                    "already_liked": "=", "already_liked_other_version": "≈"}[new["status"]]
-            print(f"[{n}/{len(todo)}] {r['status']} -> {mark} {new['status']}  "
-                  f"{sp['title']} / {sp['artist']}  ->  {new['yt_title']} / {new['yt_artists']}")
-            done_f.write(r["order"] + "\n"); done_f.flush()
-            if n % 10 == 0:
-                write_csv(path, rows)
-            time.sleep(args.delay)
-    write_csv(path, rows)
+    seen = {r["order"]: snapshot(r) for r in rows}
+    pending = {}  # order -> re-checked row that is not in the saved file yet
+
+    columns = set(MATCH_FIELDS) & set(rows[0])
+    songs = Counter(map(song_key, rows))
+    latest = rows  # the file as last read or written
+
+    def save():
+        # start from the file as it is now: the review page may have changed it since we read it
+        nonlocal latest
+        out, applied = [], []
+        try:
+            for current in read_before_save(path, columns, songs):
+                key = current.get("order")
+                if key in pending and snapshot(current) == seen.get(key):
+                    out.append(pending[key])
+                    applied.append(pending[key])
+                else:
+                    out.append(current)
+            replace_file(path, out)
+        except CannotSave as e:
+            set_aside(path, [pending.get(r["order"], r) for r in latest], e)
+        latest = out
+        seen.update((r["order"], snapshot(r)) for r in applied)
+        with done_path.open("a", encoding="utf-8") as f:
+            f.writelines(song_key(r) + "\n" for r in applied)
+        if len(applied) < len(pending):
+            print(f"   {len(pending) - len(applied)} rows changed while this ran were left as they are.")
+        pending.clear()
+
+    for n, r in enumerate(todo, 1):
+        sp = {"title": r["spotify_title"], "artist": r["spotify_artist"],
+              "album": r["spotify_album"], "uri": r["spotify_uri"]}
+        res, sc, src = with_retries(best_match_thorough, yt, sp)
+        new = make_row(r["order"], sp, res, sc, src, args, existing, existing_ids)
+        # never make a row worse: keep the old match if the new one scores lower
+        if float(new["score"]) < float(r["score"] or 0) and r["status"] != "ok":
+            new = dict(r)
+        C[new["status"]] += 1
+        mark = {"ok": "✓", "review": "?", "not_found": "✗",
+                "already_liked": "=", "already_liked_other_version": "≈"}[new["status"]]
+        print(f"[{n}/{len(todo)}] {r['status']} -> {mark} {new['status']}  "
+              f"{sp['title']} / {sp['artist']}  ->  {new['yt_title']} / {new['yt_artists']}")
+        pending[r["order"]] = new
+        if n % 10 == 0:
+            save()
+        time.sleep(args.delay)
+    save()
     print("\nRe-check done. " + "  ".join(f"{k}={v}" for k, v in C.items()))
 
 
@@ -187,18 +308,20 @@ def cmd_rematch(args):
 # Phase 2: like
 # --------------------------------------------------------------------------
 
-def video_id_from(row):
-    url = (row.get("yt_url") or "").strip()
-    m = re.search(r"[?&]v=([\w-]{11})", url) or re.search(r"youtu\.be/([\w-]{11})", url)
-    if m:
-        return m.group(1)
-    return (row.get("yt_videoId") or "").strip()
+video_id_from = row_video_id
 
 def cmd_like(args):
     in_path = Path(args.matches)
     with in_path.open(encoding="utf-8-sig", newline="") as f:
         rows = [r for r in csv.DictReader(f)]
-    todo = [r for r in rows if r.get("status", "").strip().lower() == "ok" and video_id_from(r)]
+    approved = [r for r in rows if r.get("status", "").strip().lower() == "ok"]
+    todo = [r for r in approved if video_id_from(r)]
+    unreadable = [r for r in approved if not video_id_from(r) and (r.get("yt_url") or "").strip()]
+    if unreadable:
+        print(f"{len(unreadable)} songs marked ok have a link that can't be read, so they will NOT be liked."
+              "\nPaste the address of the song's own page into yt_url (or use the review page):")
+        for r in unreadable:
+            print(f"  - {r.get('spotify_title', '')} / {r.get('spotify_artist', '')}")
 
     # YouTube Music shows the most recently liked song at the top, so to mirror
     # Spotify (newest at top) we like the OLDEST song first.

@@ -54,7 +54,7 @@ def site(tmp_path):
 
 
 def saved(path):
-    return {r["order"]: r for r in csv.DictReader(open(path, encoding="utf-8"))}
+    return {r["order"]: r for r in csv.DictReader(open(path, encoding="utf-8-sig"))}
 
 
 def test_rows_lists_only_what_needs_a_look_plus_auto_matches(site):
@@ -141,7 +141,7 @@ def test_static_assets_are_packaged(site):
 
 
 def test_edits_made_to_the_file_elsewhere_are_kept(site):
-    rows = list(csv.DictReader(open(site.path, encoding="utf-8")))
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
     rows[2]["yt_title"] = "edited in Excel"
     write_csv(site.path, rows)
     site("/api/decide", {"order": "1", "action": "skip"})
@@ -166,3 +166,113 @@ def test_rematch_leaves_reviewed_songs_alone():
     assert not needs_rematch({"status": "skipped", "original_status": "review"})
     assert not needs_rematch({"status": "ok", "original_status": "review", "spotify_title": "x", "spotify_artist": "y",
                               "yt_title": "x (karaoke)", "yt_artists": "z"})
+
+
+def set_url(path, order, url):
+    rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    next(r for r in rows if r["order"] == order)["yt_url"] = url
+    write_csv(path, rows)
+
+
+def saved_bom(path):
+    return {r["order"]: r for r in csv.DictReader(open(path, encoding="utf-8-sig"))}
+
+
+def test_add_after_a_pasted_link_keeps_the_link(site):
+    site("/api/decide", {"order": "1", "action": "link", "link": "dQw4w9WgXcQ"})
+    site("/api/decide", {"order": "1", "action": "add"})
+    assert saved_bom(site.path)["1"]["yt_url"].endswith("dQw4w9WgXcQ")
+
+
+@pytest.mark.parametrize("order", ["1", "2"])  # with and without a candidate of its own
+def test_add_keeps_a_link_pasted_into_the_csv(site, order):
+    set_url(site.path, order, "https://youtu.be/dQw4w9WgXcQ")
+    assert site("/api/decide", {"order": order, "action": "add"})[0] == 200
+    row = saved_bom(site.path)[order]
+    assert (row["status"], row["yt_url"]) == ("ok", "https://youtu.be/dQw4w9WgXcQ")
+
+
+def test_add_refuses_an_unreadable_link(site):
+    set_url(site.path, "1", "https://music.youtube.com/playlist?list=PL1")
+    status, data = site("/api/decide", {"order": "1", "action": "add"})
+    assert status == 400 and "can't be read" in data["error"]
+    assert saved_bom(site.path)["1"]["status"] == "review"
+
+
+def test_skip_then_undo_keeps_a_link_pasted_into_the_csv(site):
+    set_url(site.path, "0", "https://youtu.be/dQw4w9WgXcQ")
+    site("/api/decide", {"order": "0", "action": "skip"})
+    site("/api/decide", {"order": "0", "action": "undo"})
+    row = saved_bom(site.path)["0"]
+    assert (row["status"], row["yt_url"]) == ("ok", "https://youtu.be/dQw4w9WgXcQ")
+
+
+@pytest.mark.parametrize("before", ["https://youtu.be/AAAAAAAAAAA", ""])
+def test_undo_of_a_page_link_restores_what_was_there(site, before):
+    set_url(site.path, "2", before)
+    site("/api/decide", {"order": "2", "action": "link", "link": "dQw4w9WgXcQ"})
+    site("/api/decide", {"order": "2", "action": "link", "link": "BBBBBBBBBBB"})
+    site("/api/decide", {"order": "2", "action": "undo"})
+    assert saved_bom(site.path)["2"]["yt_url"] == before
+
+
+@pytest.mark.parametrize("action", ["skip", "add", "link"])
+def test_undo_of_a_link_of_unknown_origin_keeps_it_for_review(site, action):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(status="ok", original_status="review", yt_url="https://music.youtube.com/watch?v=dQw4w9WgXcQ")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "1", "action": action, "link": "BBBBBBBBBBB"})
+    site("/api/decide", {"order": "1", "action": "undo"})
+    row = saved_bom(site.path)["1"]
+    kept = "BBBBBBBBBBB" if action == "link" else "dQw4w9WgXcQ"
+    assert (row["status"], row["yt_url"]) == ("review", f"https://music.youtube.com/watch?v={kept}")
+
+
+@pytest.mark.parametrize("was", ["ok", "review"])
+def test_undo_never_leaves_an_unknown_link_marked_ok(site, was):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(status="skipped", original_status=was, yt_url="https://youtu.be/dQw4w9WgXcQ")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "1", "action": "undo"})
+    row = saved_bom(site.path)["1"]
+    assert (row["status"], row["yt_url"]) == ("review", "https://youtu.be/dQw4w9WgXcQ")
+
+
+def test_undo_of_an_old_decision_without_a_pasted_link_restores_ok(site):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[0].update(status="skipped", original_status="ok")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "0", "action": "undo"})
+    assert saved_bom(site.path)["0"]["status"] == "ok"
+
+
+def as_shown(row):
+    return {"order": row["order"],
+            "song": [row.get(f) or "" for f in ("spotify_uri", "spotify_title", "spotify_artist", "spotify_album")],
+            "match": [row.get(f) or "" for f in ("yt_url", "yt_videoId")]}
+
+
+@pytest.mark.parametrize("action", ["add", "skip", "link", "undo"])
+def test_a_page_left_open_across_a_new_match_asks_for_a_reload(site, action):
+    shown = as_shown(saved_bom(site.path)["1"])
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(spotify_title="Another Song")
+    write_csv(site.path, rows)
+    before = site.path.read_bytes()
+    status, data = site("/api/decide", {**shown, "action": action, "link": "dQw4w9WgXcQ"})
+    assert status == 400 and "reload" in data["error"]
+    assert site.path.read_bytes() == before
+
+
+def test_add_after_the_match_changed_asks_for_a_reload(site):
+    shown = as_shown(saved_bom(site.path)["1"])
+    set_url(site.path, "1", "https://youtu.be/dQw4w9WgXcQ")
+    status, data = site("/api/decide", {**shown, "action": "add"})
+    assert status == 400 and "reload" in data["error"]
+    assert site("/api/decide", {**shown, "action": "skip"})[0] == 200
+
+
+def test_the_page_sends_what_the_server_checks(site):
+    assert site("/api/decide", {**as_shown(saved_bom(site.path)["1"]), "action": "add"})[0] == 200
+    script = site("/app.js", token_value=None)[1].decode("utf-8")
+    assert "song:" in script and "match:" in script
