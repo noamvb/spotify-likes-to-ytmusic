@@ -142,3 +142,60 @@ def test_partial_title_with_a_liked_video_id_is_still_reviewed():
 @pytest.mark.parametrize("liked", ["Yellow (Live)", "Coldplay - Yellow (Official Video)", "Yellow - Acoustic"])
 def test_liked_other_versions_are_still_flagged(liked):
     assert T.find_existing_like(sp("Yellow", "Coldplay"), [res(liked, "Coldplay")])
+
+
+# --- "from ..." parts, edition marks, part numbers, other scripts ------------------------
+
+@pytest.mark.parametrize("found", [
+    "Golden Days (From The Live Album)", "Golden Days - From The Remix EP",
+    "Golden Days (from the acoustic sessions)", "Golden Days - Extended Version",
+    'Golden Days - 7" Version', "Golden Days - Spotify Singles", "Golden Days - Re-Recorded",
+    "Golden Days - Remastered Extended Version", "Golden Days (Deluxe Dub)",
+])
+@pytest.mark.parametrize("swap", [False, True])
+def test_other_recording_is_not_auto_matched(found, swap):
+    wanted, got = "Golden Days", found
+    if swap:
+        wanted, got = got, wanted
+    assert status_of(sp(wanted, "The Testers"), res(got, "The Testers")) != "ok"
+
+
+@pytest.mark.parametrize("part", [
+    "Remastered Version", "2015 Remastered Version", "Remaster Version", "2011 Remastered Mix",
+    "Bonus Track Version", "Album Version", "Main Version", "Deluxe Edition", "Expanded Edition",
+    "Anniversary Edition", "20th Anniversary Deluxe Edition", 'From "Some Film"',
+    'From "Some Film" / Soundtrack Version',
+])
+@pytest.mark.parametrize("shape", ["{} - {}", "{} ({})"])
+def test_edition_marks_name_the_same_recording(part, shape):
+    marked = shape.format("Golden Days", part)
+    assert status_of(sp(marked, "The Testers"), res("Golden Days", "The Testers")) == "ok"
+    assert status_of(sp("Golden Days", "The Testers"), res(marked, "The Testers")) == "ok"
+
+
+@pytest.mark.parametrize("wanted, found", [
+    ("Golden Days - Pt. 1", "Golden Days - Pt. 2"),
+    ("Golden Days, Vol. 1", "Golden Days, Vol. 3"),
+    ("Golden Days Part II", "Golden Days Part III"),
+    ("Golden Days No. 5", "Golden Days No. 6"),
+    ("Golden Days (Part One)", "Golden Days (Part Two)"),
+    ("Golden Days 2", "Golden Days"),
+])
+def test_different_part_or_number_goes_to_review(wanted, found):
+    assert status_of(sp(wanted, "The Testers"), res(found, "The Testers")) != "ok"
+    assert T.find_existing_like(sp(wanted, "The Testers"), [res(found, "The Testers")]) is None
+
+
+def test_same_part_written_differently_still_matches():
+    assert status_of(sp("Golden Days, Pt. II", "The Testers"), res("Golden Days, Pt. 2", "The Testers")) == "ok"
+
+
+@pytest.mark.parametrize("a, b", [("がらす", "からす"), ("パン", "ハン"), ("की", "का")])
+def test_marks_outside_latin_greek_cyrillic_are_part_of_the_word(a, b):
+    assert T.norm(a) != T.norm(b)
+
+
+def test_latin_greek_cyrillic_accents_are_still_ignored():
+    assert T.norm("Racine Carrée") == "racine carree"
+    assert T.norm("Αγάπη") == T.norm("Αγαπη")
+    assert T.norm("Ёлка") == T.norm("Елка")

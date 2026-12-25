@@ -12,13 +12,31 @@ VERSION_WORDS = ["live", "remix", "acoustic", "cover", "karaoke", "instrumental"
 VERSION_WORD = r"\b(" + "|".join(VERSION_WORDS) + r")\b"
 # suffixes that name the same recording, so they can be ignored
 SAME_RECORDING = re.compile(
-    r"(radio|single|album|original) (edit|mix|version)|(deluxe|soundtrack|video) version|(\d{4} )?(mono|stereo)( mix| version)?|"
-    r"\d{4} (mix|version)|explicit( version)?|bonus track|from .+", re.I)
+    r"(radio|single|album|original) (edit|mix|version)|video version|(\d{4} )?(mono|stereo)( mix| version)?|"
+    r"\d{4} (mix|version)|explicit( version)?", re.I)
+# edition marks, which may sit next to other words in the same suffix
+EDITION = re.compile(
+    r"\b(?:\d{4} |\d+(?:st|nd|rd|th) )?(?:(?:digital(?:ly)? )?re-?master(?:ed)?(?: (?:version|mix))?(?: \d{4})?"
+    r"|bonus track(?: version)?|(?:album|main|soundtrack) version"
+    r"|(?:(?:super )?(?:deluxe|expanded|anniversary) )+(?:edition|version))(?!\w)", re.I)
+PART_WORDS = {"pt", "part", "vol", "volume", "no", "chapter", "episode"}
+ROMAN = {"ii": 2, "iii": 3, "iv": 4, "vi": 6, "vii": 7, "viii": 8, "ix": 9}
+AFTER_PART_WORD = {"i": 1, "v": 5, "x": 10, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                   "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 BRACKETED = r"[\(\[]([^\(\)\[\]]*)[\)\]]"
 DASH = r"\s[-–—]\s"
 
 def strip_accents(s: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    """Drop accents from Latin, Greek and Cyrillic letters. Marks in other scripts (the
+    Japanese voicing mark, for one) make a different word, so they stay."""
+    out, accented = [], False
+    for c in unicodedata.normalize("NFKD", s):
+        if not unicodedata.combining(c):
+            accented = unicodedata.name(c, "").startswith(("LATIN", "GREEK", "CYRILLIC"))
+        elif accented:
+            continue
+        out.append(c)
+    return unicodedata.normalize("NFC", "".join(out))
 
 def _drop_parts(s: str, unwanted) -> str:
     """Remove the "(...)", "[...]" and " - ..." parts of a title that `unwanted` picks."""
@@ -27,9 +45,15 @@ def _drop_parts(s: str, unwanted) -> str:
     return " - ".join([head] + [p for p in tail if not unwanted(p.strip())]).strip()
 
 def _is_same_recording(part: str) -> bool:
-    if SAME_RECORDING.fullmatch(part):
+    rest = EDITION.sub(" ", part).strip(" /,;|")
+    if not rest:
+        return bool(part)
+    names_version = bool(re.search(VERSION_WORD, rest, re.I))
+    if rest.lower().startswith("from "):  # a film or show, unless it is "From The Live Album"
+        return not names_version
+    if SAME_RECORDING.fullmatch(rest):
         return True
-    return bool(re.search("remaster", part, re.I)) and not re.search(VERSION_WORD, part, re.I)
+    return bool(re.search("remaster", part, re.I)) and not names_version
 
 def version_kinds(title: str) -> set:
     """Which kinds of alternative version a title names (live, remix, ...)."""
@@ -49,8 +73,12 @@ def norm(s: str) -> str:
     s = _drop_parts(s, _is_same_recording)                      # - Remastered 2011, (Radio Edit)
     s = re.sub(r"\b(feat|ft)\.?\s.*?(?=\s-\s|[\(\[]|$)", " ", s)
     s = s.replace("&", " and ")
-    s = re.sub(r"[^\w\s]", " ", s)
+    # punctuation goes; combining marks left by strip_accents are part of their word
+    s = re.sub(r"[^\w\s]", lambda m: m.group(0) if unicodedata.category(m.group(0)).startswith("M")
+               and not "\ufe00" <= m.group(0) <= "\ufe0f" else " ", s)
     s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\b(pt|part|vol|volume) (i{1,3}|iv|vi{0,3}|ix)\b",
+               lambda m: f"{m.group(1)} {ROMAN.get(m.group(2)) or AFTER_PART_WORD[m.group(2)]}", s)
     return re.sub(VERSION_WORD + " version\\b", r"\1", s)        # "acoustic version" = "acoustic"
 
 def sim(a: str, b: str, strict: bool = False) -> float:
@@ -113,12 +141,25 @@ def _is_part_of(a: str, b: str) -> bool:
     b = norm(b) or (b or "").lower().strip()
     return a != b and (a in b or b in a)
 
+def part_numbers(title: str) -> list:
+    """The part, volume and other numbers a title carries: "Pt. II" and "Part 2" are both [2]."""
+    numbers, previous = [], ""
+    for word in norm(title).split():
+        if word in ROMAN:
+            numbers.append(ROMAN[word])
+        elif previous in PART_WORDS and word in AFTER_PART_WORD:
+            numbers.append(AFTER_PART_WORD[word])
+        else:
+            numbers += [int(n) for n in re.findall(r"\d+", word)]
+        previous = word
+    return sorted(numbers)
+
 def needs_a_look(sp: dict, res: dict) -> bool:
     """True when the result must not be accepted automatically, however high it scores:
-    another kind of version, another remix, or a title that is only part of the other."""
+    another kind of version, another remix, another part or number, or a title that is only part of the other."""
     wanted, found = sp["title"], _yt_title(sp, res)
     kinds = version_kinds(wanted)
-    if kinds != version_kinds(found):
+    if kinds != version_kinds(found) or part_numbers(wanted) != part_numbers(found):
         return True
     if kinds and norm(wanted) != norm(found):
         return True
@@ -220,7 +261,8 @@ def find_existing_like(sp: dict, existing: list, threshold: float = 0.88):
         # ignore version penalties here: a live/remix of the same song still counts as a
         # near-duplicate worth flagging for review
         wanted, found = base_title(sp["title"]), base_title(_yt_title(sp, t))
-        if _is_part_of(wanted, found):  # "Stay" is not "Stay With Me"
+        # "Stay" is not "Stay With Me", and "Pt. 1" is not "Pt. 2"
+        if _is_part_of(wanted, found) or part_numbers(wanted) != part_numbers(found):
             continue
         title_s = sim(wanted, found, strict=True)
         artist_s = max([sim(sp["artist"], a.get("name", "")) for a in (t.get("artists") or []) if a] or [0.0])
