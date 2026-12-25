@@ -1,5 +1,13 @@
 # Handoff
 
+_2026-12-25: version 0.1.2 (Claude)_
+
+- `pyproject.toml` and `__init__.py` both say 0.1.2 now (`__init__.py` still said 0.1.0 in the 0.1.1 package). Nothing else in the code changed.
+- The built package was installed in an empty environment, and its review page was clicked through in a browser with invented songs: add, paste a link, a wrong link, undo from the list, and a `matches.csv` that changed while the page was open. All worked.
+- Still not tried against real YouTube Music results.
+
+---
+
 _2026-12-24: wrong-like fixes (Claude)_
 
 - Branch `fix/like-the-right-song`: version-aware and whole-title matching (D10), the review page keeps links a person chose, `rematch` remembers songs only after saving, every link shape is read or reported, `matches.csv` has a BOM. 258 tests.
