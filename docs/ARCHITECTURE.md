@@ -32,4 +32,4 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
 | Safety stop | `SONG_SEARCHES` counters | aborts `match` if the first 8 song searches all return nothing (expired/degraded auth would otherwise produce junk video matches) |
 
 ## Files produced next to the user's data
-`matches.csv` (UTF-8 with BOM, for Excel), `liked_progress.txt`, `rematch_done.txt` (songs re-checked and saved; emptied when `match` starts afresh): all git-ignored.
+`matches.csv` (UTF-8 with BOM, for Excel), `liked_progress.txt`, `rematch_done.txt` (songs re-checked and saved; emptied when `match` starts afresh), `matches-unsaved-results.csv` (only when `matches.csv` could not be saved): all git-ignored.

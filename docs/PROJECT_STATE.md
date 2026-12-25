@@ -7,7 +7,7 @@ _Last updated: 2026-12-10 (after PRs #1–#12 and the v0.1.1 release)_
 - `scripts/windows/*.bat`: double-click launchers for non-technical Windows users.
 - `src/spotify_likes_to_ytmusic/review.py` + `review/`: local review page for uncertain matches.
 - `src/spotify_likes_to_ytmusic/matches_file.py`: guards `matches.csv` so resuming with a different Spotify export can't reuse stale matches (PR #12).
-- `tests/`: 200 offline test cases (matching rules, end-to-end flow with a fake client, login parsing, resume guard, review server).
+- `tests/`: 258 offline test cases (matching rules, end-to-end flow with a fake client, login parsing, resume guard, review server).
 - Releases: `v0.1.0` and `v0.1.1` on PyPI and as GitHub Releases.
 
 ## Proven
