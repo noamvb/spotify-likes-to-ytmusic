@@ -1,4 +1,6 @@
 """Matching rules. Every case here is a real mismatch seen on a 941-song library."""
+from types import SimpleNamespace
+
 import pytest
 
 from spotify_likes_to_ytmusic import cli as T
@@ -56,3 +58,87 @@ def test_same_title_different_artist_is_not_a_duplicate():
 def test_other_version_of_liked_song_is_flagged():
     existing = [res("Here Comes The Sun (Official Video)", "The Beatles")]
     assert T.find_existing_like(sp("Here Comes The Sun - Remastered 2009", "The Beatles"), existing)
+
+
+# --- versions: a remix / live / acoustic track is only auto-matched to the same kind ----
+
+def status_of(s, r, existing=(), src="songs"):
+    args = SimpleNamespace(ok=0.85, review=0.6)
+    return T.make_row("0", s, r, T.score_result(s, r), src, args,
+                      list(existing), {t["videoId"] for t in existing})["status"]
+
+
+@pytest.mark.parametrize("s, r", [
+    (sp("One More Time - Tiesto Remix", "Daft Punk"), res("One More Time", "Daft Punk")),
+    (sp("Hotel California - Live On MTV, 1994", "Eagles"), res("Hotel California", "Eagles")),
+    (sp("Layla - Acoustic Version", "Eric Clapton"), res("Layla", "Eric Clapton")),
+    (sp("Creep - Acoustic", "Radiohead"), res("Creep", "Radiohead")),
+    (sp("Jolene - Demo", "Dolly Parton"), res("Jolene", "Dolly Parton")),
+    (sp("Teardrop - Instrumental", "Massive Attack"), res("Teardrop", "Massive Attack")),
+    (sp("Breathe (Live)", "Pink Floyd", "Pulse"),
+     {**res("Breathe", "Pink Floyd"), "album": {"name": "Pulse"}}),
+    (sp("Yellow", "Coldplay"), res("Yellow (Live)", "Coldplay")),
+    (sp("One More Time - Tiesto Remix", "Daft Punk"), res("One More Time (Club Remix)", "Daft Punk")),
+    (sp("One More Time - Club Mix", "Daft Punk"), res("One More Time (Dub Mix)", "Daft Punk")),
+    (sp("Style (Taylor's Version)", "Taylor Swift"), res("Style", "Taylor Swift")),
+    (sp("Style", "Taylor Swift"), res("Style (Taylor's Version)", "Taylor Swift")),
+    (sp("Hurt - Piano Version", "Johnny Cash"), res("Hurt", "Johnny Cash")),
+])
+def test_another_version_goes_to_review(s, r):
+    assert status_of(s, r) == "review"
+
+
+@pytest.mark.parametrize("s, r", [
+    (sp("One More Time - Tiesto Remix", "Daft Punk"), res("One More Time (Tiesto Remix)", "Daft Punk")),
+    (sp("Layla - Acoustic Version", "Eric Clapton"), res("Layla (Acoustic)", "Eric Clapton")),
+    (sp("Creep - Acoustic", "Radiohead"), res("Creep (Acoustic Version)", "Radiohead")),
+    (sp("Live and Let Die", "Wings"), res("Live And Let Die", "Wings")),
+    (sp("Heroes - 2017 Remaster", "David Bowie"), res("Heroes", "David Bowie")),
+    (sp("Heroes", "David Bowie"), res("Heroes (Remastered 2017)", "David Bowie")),
+    (sp("Starboy - Radio Edit", "The Weeknd"), res("Starboy", "The Weeknd")),
+    (sp("Starboy", "The Weeknd"), res("Starboy (Radio Edit)", "The Weeknd")),
+    (sp("Africa - Single Version", "Toto"), res("Africa", "Toto")),
+    (sp("Africa", "Toto"), res("Africa (Deluxe Version)", "Toto")),
+    (sp("Style (Taylor's Version)", "Taylor Swift"), res("Style (Taylor's Version)", "Taylor Swift")),
+    (sp("Let It Be - Remastered", "The Beatles"), res("Let It Be (Official HD Video)", "The Beatles")),
+])
+def test_same_recording_still_matches(s, r):
+    assert status_of(s, r) == "ok"
+
+
+def test_search_prefers_the_asked_for_version():
+    s = sp("One More Time - Tiesto Remix", "Daft Punk")
+    original = res("One More Time", "Daft Punk")
+    remix = res("One More Time (Tiesto Remix)", "Daft Punk")
+    assert T.score_result(s, remix) > T.score_result(s, original)
+
+
+def test_liked_original_does_not_swallow_the_remix():
+    liked = res("One More Time", "Daft Punk")
+    assert status_of(sp("One More Time - Tiesto Remix", "Daft Punk"), liked, [liked]) != "already_liked"
+
+
+# --- a title that is only part of another title is never automatic ----------------------
+
+PARTIAL = [("Stay", "Stay With Me"), ("Love", "Fake Love"), ("Home", "Homecoming"),
+           ("Stay With Me", "Stay"), ("Love Story", "Love Story 2")]
+
+
+@pytest.mark.parametrize("wanted, found", PARTIAL)
+def test_partial_title_is_not_auto_matched(wanted, found):
+    assert status_of(sp(wanted, "Artist"), res(found, "Artist")) != "ok"
+
+
+@pytest.mark.parametrize("wanted, found", PARTIAL)
+def test_partial_title_is_not_already_liked(wanted, found):
+    assert T.find_existing_like(sp(wanted, "Artist"), [res(found, "Artist")]) is None
+
+
+def test_partial_title_with_a_liked_video_id_is_still_reviewed():
+    liked = res("Stay With Me", "Artist")
+    assert status_of(sp("Stay", "Artist"), liked, [liked]) != "already_liked"
+
+
+@pytest.mark.parametrize("liked", ["Yellow (Live)", "Coldplay - Yellow (Official Video)", "Yellow - Acoustic"])
+def test_liked_other_versions_are_still_flagged(liked):
+    assert T.find_existing_like(sp("Yellow", "Coldplay"), [res(liked, "Coldplay")])

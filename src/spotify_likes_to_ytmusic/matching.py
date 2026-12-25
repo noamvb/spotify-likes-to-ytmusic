@@ -7,22 +7,51 @@ from difflib import SequenceMatcher
 
 
 VERSION_WORDS = ["live", "remix", "acoustic", "cover", "karaoke", "instrumental",
-                 "sped up", "slowed", "nightcore", "8d", "reverb", "demo", "edit"]
+                 "sped up", "slowed", "nightcore", "8d", "reverb", "demo", "edit",
+                 "mix", "unplugged", "acapella", "a cappella", "orchestral", "re-recorded", "version"]
+VERSION_WORD = r"\b(" + "|".join(VERSION_WORDS) + r")\b"
+# suffixes that name the same recording, so they can be ignored
+SAME_RECORDING = re.compile(
+    r"(radio|single|album|original) (edit|mix|version)|(deluxe|soundtrack|video) version|(\d{4} )?(mono|stereo)( mix| version)?|"
+    r"\d{4} (mix|version)|explicit( version)?|bonus track|from .+", re.I)
+BRACKETED = r"[\(\[]([^\(\)\[\]]*)[\)\]]"
+DASH = r"\s[-–—]\s"
 
 def strip_accents(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+def _drop_parts(s: str, unwanted) -> str:
+    """Remove the "(...)", "[...]" and " - ..." parts of a title that `unwanted` picks."""
+    s = re.sub(BRACKETED, lambda m: " " if unwanted(m.group(1).strip()) else m.group(0), s)
+    head, *tail = re.split(DASH, s)
+    return " - ".join([head] + [p for p in tail if not unwanted(p.strip())]).strip()
+
+def _is_same_recording(part: str) -> bool:
+    if SAME_RECORDING.fullmatch(part):
+        return True
+    return bool(re.search("remaster", part, re.I)) and not re.search(VERSION_WORD, part, re.I)
+
+def version_kinds(title: str) -> set:
+    """Which kinds of alternative version a title names (live, remix, ...)."""
+    s = _drop_parts(strip_accents((title or "").lower()), _is_same_recording)
+    s = re.sub(VERSION_WORD + " version\\b", r"\1", s)  # "acoustic version" is just acoustic
+    return {w for w in VERSION_WORDS if re.search(rf"\b{re.escape(w)}\b", s)}
+
+def base_title(title: str) -> str:
+    """The song's title without any version suffix."""
+    return _drop_parts(title or "", lambda p: bool(version_kinds(p)) or _is_same_recording(p))
 
 def norm(s: str) -> str:
     """Normalise a title/artist for comparison."""
     s = strip_accents((s or "").lower())
     s = re.sub(r"\((feat|ft|with)\.?[^)]*\)", " ", s)          # (feat. X)
     s = re.sub(r"\[(feat|ft|with)\.?[^\]]*\]", " ", s)
-    s = re.sub(r"\s-\s.*(remaster|version|mono|stereo|edit|mix).*$", " ", s)  # - Remastered 2011
-    s = re.sub(r"\((\d{4} )?remaster(ed)?[^)]*\)", " ", s)
-    s = re.sub(r"\b(feat|ft)\.?\s.*$", " ", s)
+    s = _drop_parts(s, _is_same_recording)                      # - Remastered 2011, (Radio Edit)
+    s = re.sub(r"\b(feat|ft)\.?\s.*?(?=\s-\s|[\(\[]|$)", " ", s)
     s = s.replace("&", " and ")
     s = re.sub(r"[^\w\s]", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
+    return re.sub(VERSION_WORD + " version\\b", r"\1", s)        # "acoustic version" = "acoustic"
 
 def sim(a: str, b: str, strict: bool = False) -> float:
     a = norm(a) or (a or "").lower().strip()
@@ -38,12 +67,9 @@ def sim(a: str, b: str, strict: bool = False) -> float:
     return r
 
 def version_penalty(sp_title: str, yt_title: str) -> float:
-    sp, yt = sp_title.lower(), yt_title.lower()
-    pen = 0.0
-    for w in VERSION_WORDS:
-        if re.search(rf"\b{re.escape(w)}\b", yt) and not re.search(rf"\b{re.escape(w)}\b", sp):
-            pen += 0.25
-    return pen
+    sp, yt = version_kinds(sp_title), version_kinds(yt_title)
+    # an extra kind costs more than a missing one; either way it is not the version asked for
+    return 0.25 * len(yt - sp) + (0.2 if sp - yt else 0.0)
 
 COVER_MARKERS = ["karaoke", "originally performed", "made famous", "in the style of", "tribute",
                  "sunfly", "cover version", "as made famous", "backing track", "instrumental version"]
@@ -56,7 +82,7 @@ def cover_penalty(sp: dict, yt_title: str, yt_artists: str) -> float:
     return 0.5 if any(m in yt and m not in sp_text for m in COVER_MARKERS) else 0.0
 
 OFFICIAL_SUFFIX = re.compile(
-    r"[\(\[]\s*(official\s+)?(music\s+video|video|audio|visuali[sz]er|lyric\s+video|lyrics?\s+video|hq\s+audio)\s*[\)\]]",
+    r"[\(\[]\s*(official\s+)?((hd|4k)\s+)?(music\s+video|video|audio|visuali[sz]er|lyric\s+video|lyrics?\s+video|hq\s+audio)\s*[\)\]]",
     re.I)
 FAN_MARKERS = ["lyrics", "legendado", "tradução", "traducción", "traduction", "和訳", "مترجمة", "magyar",
                "türkçe", "sub esp", "subtitulado", "slowed", "reverb", "sped up", "8d audio", "432hz",
@@ -74,14 +100,37 @@ def fan_penalty(sp: dict, yt_title: str) -> float:
     sp_t = sp.get("title", "").lower()
     return 0.4 if any(m in t and m not in sp_t for m in FAN_MARKERS) else 0.0
 
-def score_result(sp: dict, res: dict) -> float:
+def _yt_title(sp: dict, res: dict) -> str:
     yt_title = clean_title(res.get("title") or "")
     # "Artist - Title" uploads: drop a leading artist name so the title compares fairly
-    lead = re.match(r"^\s*([^-–—]+?)\s+[-–—]\s+(.+)$", yt_title)
+    lead = re.match(r"^\s*(.+?)\s+[-–—]\s+(.+)$", yt_title)
     if lead and sim(sp["artist"], lead.group(1)) > 0.85:
         yt_title = lead.group(2)
+    return yt_title
+
+def _is_part_of(a: str, b: str) -> bool:
+    a = norm(a) or (a or "").lower().strip()
+    b = norm(b) or (b or "").lower().strip()
+    return a != b and (a in b or b in a)
+
+def needs_a_look(sp: dict, res: dict) -> bool:
+    """True when the result must not be accepted automatically, however high it scores:
+    another kind of version, another remix, or a title that is only part of the other."""
+    wanted, found = sp["title"], _yt_title(sp, res)
+    kinds = version_kinds(wanted)
+    if kinds != version_kinds(found):
+        return True
+    if kinds and norm(wanted) != norm(found):
+        return True
+    return _is_part_of(wanted, found)
+
+def score_result(sp: dict, res: dict) -> float:
+    yt_title = _yt_title(sp, res)
     yt_artists = [a.get("name", "") for a in (res.get("artists") or []) if a]
-    title_s = sim(sp["title"], yt_title)
+    if version_kinds(sp["title"]) == version_kinds(yt_title):
+        title_s = sim(sp["title"], yt_title, strict=True)
+    else:  # compare the songs; version_penalty accounts for the difference
+        title_s = sim(base_title(sp["title"]), base_title(yt_title), strict=True)
     artist_s = max([sim(sp["artist"], a) for a in yt_artists] or [0.0])
     # artist sometimes only appears in the title for video results
     if artist_s < 0.5 and norm(sp["artist"]) and norm(sp["artist"]) in norm(yt_title):
@@ -103,7 +152,7 @@ def is_official_video(sp: dict, res: dict) -> bool:
     title = res.get("title") or ""
     return (artist_ok and fan_penalty(sp, title) == 0
             and cover_penalty(sp, title, " ".join(yt_artists)) == 0
-            and version_penalty(sp["title"], clean_title(title)) == 0)
+            and version_penalty(sp["title"], _yt_title(sp, res)) == 0)
 
 def best_match_thorough(yt, sp: dict):
     """Several query phrasings, more results each; used by 'rematch'."""
@@ -161,7 +210,7 @@ def best_match(yt, sp: dict):
 MATCH_FIELDS = ["order", "status", "score", "spotify_title", "spotify_artist", "spotify_album",
                 "spotify_uri", "yt_title", "yt_artists", "yt_type", "yt_videoId", "yt_url",
                 "existing_liked_title", "existing_liked_artists", "existing_liked_url",
-                "original_status"]  # set by the review page so a decision can be undone
+                "original_status", "original_url"]  # set by the review page so a decision can be undone
 
 
 def find_existing_like(sp: dict, existing: list, threshold: float = 0.88):
@@ -170,7 +219,10 @@ def find_existing_like(sp: dict, existing: list, threshold: float = 0.88):
     for t in existing:
         # ignore version penalties here: a live/remix of the same song still counts as a
         # near-duplicate worth flagging for review
-        title_s = sim(sp["title"], t.get("title") or "")
+        wanted, found = base_title(sp["title"]), base_title(_yt_title(sp, t))
+        if _is_part_of(wanted, found):  # "Stay" is not "Stay With Me"
+            continue
+        title_s = sim(wanted, found, strict=True)
         artist_s = max([sim(sp["artist"], a.get("name", "")) for a in (t.get("artists") or []) if a] or [0.0])
         sc = 0.6 * title_s + 0.4 * artist_s
         if sc > best_sc:
@@ -184,13 +236,13 @@ def make_row(key, sp, res, sc, src, args, existing, existing_ids):
             and not is_official_video(sp, res):
         status = "review"  # fan uploads / lyric videos are never auto-approved
     elif res and sc >= args.ok:
-        status = "ok"
+        status = "review" if needs_a_look(sp, res) else "ok"
     elif res and sc >= args.review:
         status = "review"
     else:
         status = "not_found"
     dup = None
-    if res and res.get("videoId") in existing_ids:
+    if res and res.get("videoId") in existing_ids and not needs_a_look(sp, res):
         status = "already_liked"
         dup = next(t for t in existing if t["videoId"] == res["videoId"])
     else:
