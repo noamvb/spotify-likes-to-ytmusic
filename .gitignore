@@ -6,6 +6,7 @@ YourLibrary*.json
 my_spotify_data*/
 *.zip
 matches.csv
+*-unsaved-results*.csv
 *.tmp
 liked_progress.txt
 rematch_done.txt

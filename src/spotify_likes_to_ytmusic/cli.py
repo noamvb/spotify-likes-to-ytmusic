@@ -20,6 +20,7 @@ import argparse
 import csv
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from . import matching
@@ -78,20 +79,77 @@ def snapshot(row):
     """A row as it reads back from the file."""
     return tuple("" if row.get(f) is None else str(row.get(f)) for f in MATCH_FIELDS)
 
-def save_matches(path, rows, seen):
+def song_key(r):
+    """Which song a row is about, wherever it sits in the file."""
+    key = r.get("spotify_uri") or "\t".join(
+        r.get("spotify_" + field) or "" for field in ("title", "artist", "album"))
+    return " ".join(key.splitlines())
+
+class CannotSave(Exception):
+    pass
+
+def read_before_save(path, columns, songs):
+    """The file as it is now, refused unless it is still the whole table this run knows:
+    every one of `columns`, and every song in `songs` (song_key -> how many rows)."""
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            rows, found = list(reader), set(reader.fieldnames or [])
+    except FileNotFoundError:
+        raise CannotSave("it is no longer there")
+    except OSError:
+        raise CannotSave("it can't be opened (is it open in Excel?)")
+    except (UnicodeError, csv.Error):
+        raise CannotSave("it can no longer be read as a UTF-8 CSV")
+    if not columns <= found:
+        raise CannotSave("its columns have changed (was it saved with ';' between them?)")
+    if any(r[column] is None for r in rows for column in columns):
+        raise CannotSave("a row in it is cut short")
+    missing = songs - Counter(map(song_key, rows))
+    if missing:
+        raise CannotSave(f"{sum(missing.values())} songs are missing from it")
+    return rows
+
+def replace_file(path, rows):
+    try:
+        write_csv(path, rows)
+    except OSError:
+        raise CannotSave("it can't be written (is it open in Excel?)")
+
+def set_aside(path, rows, reason):
+    """Keep this run's results in a new file beside `path`, and stop with an error."""
+    side, n = path.with_name(f"{path.stem}-unsaved-results.csv"), 1
+    while side.exists():
+        n += 1
+        side = path.with_name(f"{path.stem}-unsaved-results-{n}.csv")
+    try:
+        write_csv(side, rows)
+    except OSError as e:
+        sys.exit(f"\nCouldn't save to {path}: {reason}. It was left as it is, and {side} couldn't "
+                 f"be written either ({e.strerror}).")
+    sys.exit(f"\nCouldn't save to {path}: {reason}. It was left as it is.\n"
+             f"This run's results are in {side} instead.")
+
+def save_matches(path, rows, seen, columns):
     """Write a `match` run's rows, keeping any that were decided or edited in the file since this
     run last read or wrote them (`seen`: order -> snapshot). Returns what was written."""
-    current = {r.get("order"): r for r in read_matches(path)} if seen and path.exists() else {}
     out, ours = [], {}
-    for row in rows:
-        key = row["order"]
-        theirs = current.get(key)
-        if key in seen and theirs is not None and snapshot(theirs) != seen[key]:
-            out.append(theirs)
-        else:
-            out.append(row)
-            ours[key] = snapshot(row)
-    write_csv(path, out)
+    try:
+        current = {}
+        if seen:  # otherwise there is nothing of ours in the file yet
+            songs = Counter(song_key(dict(zip(MATCH_FIELDS, row))) for row in seen.values())
+            current = {r.get("order"): r for r in read_before_save(path, columns, songs)}
+        for row in rows:
+            key = row["order"]
+            theirs = current.get(key)
+            if key in seen and theirs is not None and snapshot(theirs) != seen[key]:
+                out.append(theirs)
+            else:
+                out.append(row)
+                ours[key] = snapshot(row)
+        replace_file(path, out)
+    except CannotSave as e:
+        set_aside(path, rows, e)
     seen.update(ours)
     return out
 
@@ -119,6 +177,9 @@ def cmd_match(args):
     print(f"   {len(existing)} songs already liked")
     rows = []
     seen = {key: snapshot(row) for key, row in done.items()}
+    columns = set(MATCH_FIELDS)
+    if done:
+        columns &= set(next(iter(done.values())))
     for i, sp in enumerate(tracks):
         key = str(i)
         if key in done:
@@ -128,7 +189,7 @@ def cmd_match(args):
         # Safety check: if "songs" search never returns anything, YouTube Music is giving
         # us a degraded/signed-out view and matches would all be random video uploads.
         if matching.SONG_SEARCHES >= 8 and matching.EMPTY_SONG_SEARCHES == matching.SONG_SEARCHES:
-            save_matches(out_path, rows, seen)
+            save_matches(out_path, rows, seen, columns)
             sys.exit("\nStopping: YouTube Music returned no 'song' results for the first 8 searches, "
                      "so matches would only be random video uploads.\nYour browser.json is probably "
                      "expired or for the wrong account -- redo 'ytmusicapi browser' and run again "
@@ -142,10 +203,10 @@ def cmd_match(args):
               f"{row['yt_title']} / {row['yt_artists']}")
         # save as we go so a crash loses nothing
         if (i + 1) % 10 == 0:
-            save_matches(out_path, rows, seen)
+            save_matches(out_path, rows, seen, columns)
         time.sleep(args.delay)
 
-    rows = save_matches(out_path, rows, seen)
+    rows = save_matches(out_path, rows, seen, columns)
     counts = {s: sum(1 for r in rows if r["status"] == s)
               for s in ("ok", "review", "not_found", "already_liked", "already_liked_other_version")}
     print("\nDone. " + "  ".join(f"{k}={v}" for k, v in counts.items()))
@@ -177,12 +238,6 @@ def needs_rematch(r, ok=0.85):
         return cover_penalty(sp, r["yt_title"], r["yt_artists"]) > 0 or fan_penalty(sp, r["yt_title"]) > 0
     return False
 
-def song_key(r):
-    """What rematch_done.txt remembers: the song, not its position in the file."""
-    key = r.get("spotify_uri") or "\t".join(
-        r.get("spotify_" + field) or "" for field in ("title", "artist", "album"))
-    return " ".join(key.splitlines())
-
 def cmd_rematch(args):
     path = Path(args.matches)
     with path.open(encoding="utf-8-sig", newline="") as f:
@@ -201,17 +256,26 @@ def cmd_rematch(args):
     seen = {r["order"]: snapshot(r) for r in rows}
     pending = {}  # order -> re-checked row that is not in the saved file yet
 
+    columns = set(MATCH_FIELDS) & set(rows[0])
+    songs = Counter(map(song_key, rows))
+    latest = rows  # the file as last read or written
+
     def save():
         # start from the file as it is now: the review page may have changed it since we read it
+        nonlocal latest
         out, applied = [], []
-        for current in read_matches(path):
-            key = current.get("order")
-            if key in pending and snapshot(current) == seen.get(key):
-                out.append(pending[key])
-                applied.append(pending[key])
-            else:
-                out.append(current)
-        write_csv(path, out)
+        try:
+            for current in read_before_save(path, columns, songs):
+                key = current.get("order")
+                if key in pending and snapshot(current) == seen.get(key):
+                    out.append(pending[key])
+                    applied.append(pending[key])
+                else:
+                    out.append(current)
+            replace_file(path, out)
+        except CannotSave as e:
+            set_aside(path, [pending.get(r["order"], r) for r in latest], e)
+        latest = out
         seen.update((r["order"], snapshot(r)) for r in applied)
         with done_path.open("a", encoding="utf-8") as f:
             f.writelines(song_key(r) + "\n" for r in applied)

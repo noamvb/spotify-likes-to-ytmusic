@@ -45,7 +45,7 @@ def test_a_failed_save_marks_nothing_done(rematch, monkeypatch):
     rows = [row("0", "One"), row("1", "Two")]
     write_csv(rematch.path, rows)
     monkeypatch.setattr(cli, "write_csv", locked)
-    with pytest.raises(PermissionError):
+    with pytest.raises(SystemExit):
         rematch()
     monkeypatch.setattr(cli, "write_csv", real)
     assert rematch() == ["One", "Two"]
