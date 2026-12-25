@@ -21,7 +21,8 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
 | Piece | Functions | Notes |
 |---|---|---|
 | Spotify input | `load_spotify_tracks` | `YourLibrary.json` (`tracks[]` with `track`/`artist`/`album`/`uri`) or any CSV with title/artist columns |
-| Normalisation | `norm`, `strip_accents`, `clean_title`, `sim` | strips feat./remaster suffixes and official-upload suffixes; symbol-only names (e.g. "¥$") fall back to raw text |
+| Normalisation | `norm`, `strip_accents`, `clean_title`, `sim` | strips feat., same-recording (remaster, radio edit) and official-upload suffixes; symbol-only names (e.g. "¥$") fall back to raw text |
+| Versions | `version_kinds`, `base_title`, `needs_a_look` | another kind of version, another remix, or a partial title is never auto-`ok` (D10) |
 | Scoring | `score_result` | 0.6·title + 0.4·artist (+album bonus) minus penalties: `version_penalty` (live/remix/…), `cover_penalty` (karaoke/"made famous by"), `fan_penalty` (lyrics/translation/slowed/…) |
 | Trust | `is_official_video` | a *video* is auto-accepted only if the uploader **is** the artist (strict name match, so "Artist Chile" fan channels fail) and no penalties apply |
 | Search | `best_match` (fast: songs then videos, 5 results), `best_match_thorough` (3 query phrasings × songs/videos, 10 results) |
@@ -31,4 +32,4 @@ YourLibrary.json ──match──▶ matches.csv ──(rematch)──▶ match
 | Safety stop | `SONG_SEARCHES` counters | aborts `match` if the first 8 song searches all return nothing (expired/degraded auth would otherwise produce junk video matches) |
 
 ## Files produced next to the user's data
-`matches.csv`, `liked_progress.txt`, `rematch_done.txt`: all git-ignored.
+`matches.csv` (UTF-8 with BOM, for Excel), `liked_progress.txt`, `rematch_done.txt` (songs re-checked and saved; emptied when `match` starts afresh): all git-ignored.
