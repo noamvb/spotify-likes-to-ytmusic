@@ -217,14 +217,33 @@ def test_undo_of_a_page_link_restores_what_was_there(site, before):
 
 
 @pytest.mark.parametrize("action", ["skip", "add", "link"])
-def test_undo_of_a_link_pasted_with_the_old_page_drops_it(site, action):
+def test_undo_of_a_link_of_unknown_origin_keeps_it_for_review(site, action):
     rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
     rows[1].update(status="ok", original_status="review", yt_url="https://music.youtube.com/watch?v=dQw4w9WgXcQ")
     write_csv(site.path, rows)
     site("/api/decide", {"order": "1", "action": action, "link": "BBBBBBBBBBB"})
     site("/api/decide", {"order": "1", "action": "undo"})
     row = saved_bom(site.path)["1"]
-    assert (row["status"], row["yt_url"]) == ("review", "https://music.youtube.com/watch?v=UNSURE00000")
+    kept = "BBBBBBBBBBB" if action == "link" else "dQw4w9WgXcQ"
+    assert (row["status"], row["yt_url"]) == ("review", f"https://music.youtube.com/watch?v={kept}")
+
+
+@pytest.mark.parametrize("was", ["ok", "review"])
+def test_undo_never_leaves_an_unknown_link_marked_ok(site, was):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(status="skipped", original_status=was, yt_url="https://youtu.be/dQw4w9WgXcQ")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "1", "action": "undo"})
+    row = saved_bom(site.path)["1"]
+    assert (row["status"], row["yt_url"]) == ("review", "https://youtu.be/dQw4w9WgXcQ")
+
+
+def test_undo_of_an_old_decision_without_a_pasted_link_restores_ok(site):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[0].update(status="skipped", original_status="ok")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "0", "action": "undo"})
+    assert saved_bom(site.path)["0"]["status"] == "ok"
 
 
 def as_shown(row):

@@ -103,9 +103,14 @@ class Session:
                     if before:
                         new["yt_url"] = "" if before == NO_URL else before
                         new["original_url"] = ""
-                    else:  # decided with an older version, whose only change to yt_url was a pasted link
+                    else:  # decided with an older version: nothing says who wrote a different link
                         vid = new.get("yt_videoId")
-                        new["yt_url"] = f"https://music.youtube.com/watch?v={vid}" if vid else ""
+                        matched = f"https://music.youtube.com/watch?v={vid}" if vid else ""
+                        url = (new.get("yt_url") or "").strip()
+                        if url in ("", matched):
+                            new["yt_url"] = matched
+                        elif new["status"] == "ok":  # keep the link, but don't like it unseen
+                            new["status"] = "review"
             else:
                 if not new.get("original_status"):
                     new["original_status"] = new.get("status", "")
