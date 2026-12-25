@@ -64,7 +64,7 @@ to replace it.
 | `already_liked_other_version` | you've liked another version (shown in `existing_liked_*`) | skipped unless set to `ok` |
 | `skipped` | you chose **Skip** on the review page | no |
 
-The review page also fills `original_status` with what the row was before you decided (and `original_url` when you replace a link), so **Undo** can put it back.
+The review page also fills `original_status` with what the row was before you decided (and `original_url` with the link it had), so **Undo** can put it back.
 
 In `yt_url` you can paste a song or video link (including Shorts) or a bare video id. A link that can't be read, such as a playlist, is reported by `like` and nothing is liked for that row.
 

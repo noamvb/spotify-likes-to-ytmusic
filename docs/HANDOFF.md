@@ -2,7 +2,7 @@
 
 _2026-12-24: wrong-like fixes (Claude)_
 
-- Branch `fix/like-the-right-song`: version-aware and whole-title matching (D10), the review page keeps links a person chose, `rematch` remembers songs only after saving, every link shape is read or reported, `matches.csv` has a BOM. 134 tests.
+- Branch `fix/like-the-right-song`: version-aware and whole-title matching (D10), the review page keeps links a person chose, `rematch` remembers songs only after saving, every link shape is read or reported, `matches.csv` has a BOM. 200 tests.
 - Rows already marked `ok` by an earlier version are not re-judged; check the "Matched automatically" tab for wrong versions before running `like`.
 - Not tried against real YouTube Music results, and the review page changes have not been clicked through in a browser.
 
