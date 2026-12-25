@@ -23,6 +23,7 @@ from .matches_file import read_matches, write_csv
 # Rows the page asks about, in tab order. "ok" rows are shown too, for spot checks.
 QUEUES = ("review", "not_found", "already_liked_other_version", "ok")
 DECIDED = {"add": "ok", "skip": "skipped"}
+NO_URL = "-"  # original_url when the row had no link before the page added one
 STATIC = {
     "/app.css": "app.css",
     "/app.js": "app.js",
@@ -41,9 +42,18 @@ def video_id_from_link(text: str) -> str:
     text = (text or "").strip()
     if VIDEO_ID.match(text):
         return text
-    m = (re.search(rf"[?&]v=({ID})(?![A-Za-z0-9_-])", text) or re.search(rf"youtu\.be/({ID})", text)
-         or re.search(rf"/(?:shorts|embed|live)/({ID})", text))
-    return m.group(1) if m else ""
+    end = r"(?![A-Za-z0-9_-])"
+    m = (re.search(rf"[?&]v=({ID}){end}", text) or re.search(rf"youtu\.be/({ID}){end}", text)
+         or re.search(rf"/(?:shorts|embed|live|v)/({ID}){end}", text))
+    # "/embed/videoseries" is a playlist player; the word happens to be 11 characters long
+    return m.group(1) if m and m.group(1) != "videoseries" else ""
+
+
+def row_video_id(row: dict) -> str:
+    """The song a row points at: yt_url when there is one (even if unreadable, so a link that
+    replaced the match never falls back to it), otherwise the matched yt_videoId."""
+    url = (row.get("yt_url") or "").strip()
+    return video_id_from_link(url) if url else (row.get("yt_videoId") or "").strip()
 
 
 class Session:
@@ -71,31 +81,34 @@ class Session:
             row = next((r for r in rows if r.get("order") == order), None)
             if row is None:
                 raise ValueError("That song isn't in matches.csv any more. Reload the page.")
-            if action == "add" and not row.get("yt_videoId"):
+            if action == "add" and not row_video_id(row):
+                if (row.get("yt_url") or "").strip():
+                    raise ValueError("The link in matches.csv for this song can't be read. "
+                                     "Paste a link to the right song instead.")
                 raise ValueError("There's no match to add for this song. Paste a link to the right song instead.")
             new = dict(row)
             if action == "undo":
                 if new.get("original_status"):
                     new["status"] = new["original_status"]
                     new["original_status"] = ""
-                    _reset_link(new)
+                    before = new.get("original_url")  # only set when the page replaced the link
+                    if before:
+                        new["yt_url"] = "" if before == NO_URL else before
+                        new["original_url"] = ""
             else:
                 if not new.get("original_status"):
                     new["original_status"] = new.get("status", "")
                 if action == "link":
+                    if not new.get("original_url"):
+                        new["original_url"] = new.get("yt_url") or NO_URL
                     new["yt_url"] = f"https://music.youtube.com/watch?v={vid}"
                     new["status"] = "ok"
                 else:
                     new["status"] = DECIDED[action]
-                    _reset_link(new)
+                    if not (new.get("yt_url") or "").strip() and new.get("yt_videoId"):
+                        new["yt_url"] = f"https://music.youtube.com/watch?v={new['yt_videoId']}"
             write_csv(self.path, [new if r is row else r for r in rows])
             return new
-
-
-def _reset_link(row: dict) -> None:
-    """Point yt_url back at the matched song (drops a link pasted earlier)."""
-    vid = row.get("yt_videoId", "")
-    row["yt_url"] = f"https://music.youtube.com/watch?v={vid}" if vid else ""
 
 
 def _read_asset(name: str) -> bytes:

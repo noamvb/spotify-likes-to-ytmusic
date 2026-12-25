@@ -52,11 +52,17 @@ const needsDecision = (r) => !isDecided(r) && UNCERTAIN.includes(r.status);
 const libNo = (r) => String(Number(r.order) + 1).padStart(4, "0");
 
 const VID = /^[A-Za-z0-9_-]{11}$/;
+// Same rules as video_id_from_link / row_video_id in review.py.
+const LINK_IDS = [/[?&]v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/, /youtu\.be\/([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/,
+  /\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/];
 function videoId(r) {
-  const m = /[?&]v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(r.yt_url || "");
-  if (m) return m[1];
-  return VID.test(r.yt_videoId || "") ? r.yt_videoId : "";
+  const url = (r.yt_url || "").trim();
+  if (!url) return VID.test(r.yt_videoId || "") ? r.yt_videoId : "";
+  if (VID.test(url)) return url;
+  const m = LINK_IDS.map((re) => re.exec(url)).find(Boolean);
+  return m && m[1] !== "videoseries" ? m[1] : "";
 }
+const unreadableLink = (r) => Boolean((r.yt_url || "").trim()) && !videoId(r);
 function safeHref(url) {
   try { return new URL(url).protocol === "https:" ? url : ""; } catch { return ""; }
 }
@@ -257,6 +263,7 @@ function renderLog() {
 }
 
 function statusChip(r) {
+  if (r.status === "ok" && unreadableLink(r)) return el("span", { class: "status-chip chip-look" }, "Link can't be read: won't be liked");
   if (isDecided(r)) {
     if (r.status === "skipped") return el("span", { class: "status-chip chip-pass" }, "Skipped: won't be liked");
     return el("span", { class: "status-chip chip-add" }, r.yt_url && videoId(r) !== r.yt_videoId ? "Added, with your link" : "Added: will be liked");
@@ -299,7 +306,7 @@ function renderBooth() {
          el("p", { class: "side-links" },
            el("a", { href: `https://music.youtube.com/watch?v=${vid}`, target: "_blank", rel: "noopener noreferrer" }, "Open in YouTube Music"),
            el("a", { href: searchLink(r), target: "_blank", rel: "noopener noreferrer" }, "Search for other versions"))]
-      : [el("p", { class: "side-title" }, "Nothing close enough"),
+      : [el("p", { class: "side-title" }, unreadableLink(r) ? "Your link can't be read" : "Nothing close enough"),
          el("p", { class: "side-links" }, el("a", { href: searchLink(r), target: "_blank", rel: "noopener noreferrer" }, "Search YouTube Music for it"))]);
 
   const notes = [];
@@ -321,7 +328,7 @@ function renderBooth() {
 
   const labels = {
     review: ["Add it", "Skip"],
-    not_found: [null, "Skip it"],
+    not_found: [ytTitle === "Your link" ? "Add it" : null, "Skip it"],
     already_liked_other_version: ["Add this version too", "Skip, keep mine"],
     ok: ["Keep it", "Skip"],
   }[kind];
@@ -383,7 +390,7 @@ document.addEventListener("keydown", (e) => {
     const next = list[i + ((key === "arrowdown" || key === "j") ? 1 : -1)];
     if (next) { state.current = next.order; state.linkOpen = false; state.stamped = null; render(); }
     e.preventDefault();
-  } else if (key === "a" && r && videoId(r) && kindOf(r) !== "not_found") decide("add");
+  } else if (key === "a" && r && videoId(r) && (kindOf(r) !== "not_found" || videoId(r) !== r.yt_videoId)) decide("add");
   else if (key === "s" && r) decide("skip");
   else if (key === "u" && r && isDecided(r)) decide("undo");
   else if (key === "l" && r) {
