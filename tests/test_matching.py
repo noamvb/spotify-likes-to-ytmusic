@@ -164,7 +164,11 @@ def test_other_recording_is_not_auto_matched(found, swap):
     "Remastered Version", "2015 Remastered Version", "Remaster Version", "2011 Remastered Mix",
     "Bonus Track Version", "Album Version", "Main Version", "Deluxe Edition", "Expanded Edition",
     "Anniversary Edition", "20th Anniversary Deluxe Edition", 'From "Some Film"',
-    'From "Some Film" / Soundtrack Version',
+    'From "Some Film" / Soundtrack Version', 'From "Live and Let Die"', "From 'Some Show'",
+    'From the Netflix Series "Some Show"', "From the Motion Picture Some Film",
+    "From The Original Motion Picture Soundtrack", "From the video game Some Game",
+    "Deluxe", "Special Edition", "LP Version", "50th Anniversary", "Remastered 2009 Version",
+    "24-Bit Remaster", "Mono / 2009 Remaster",
 ])
 @pytest.mark.parametrize("shape", ["{} - {}", "{} ({})"])
 def test_edition_marks_name_the_same_recording(part, shape):
@@ -199,3 +203,12 @@ def test_latin_greek_cyrillic_accents_are_still_ignored():
     assert T.norm("Racine Carrée") == "racine carree"
     assert T.norm("Αγάπη") == T.norm("Αγαπη")
     assert T.norm("Ёлка") == T.norm("Елка")
+
+
+@pytest.mark.parametrize("part", ["From The Vault", "From Wembley", "From The BBC Sessions", "From Paris",
+                                  "Remaster Dub", "Remastered Reprise"])
+@pytest.mark.parametrize("shape", ["{} - {}", "{} ({})"])
+def test_other_from_parts_and_remaster_variants_go_to_review(part, shape):
+    marked = shape.format("Golden Days", part)
+    assert status_of(sp(marked, "The Testers"), res("Golden Days", "The Testers")) != "ok"
+    assert status_of(sp("Golden Days", "The Testers"), res(marked, "The Testers")) != "ok"

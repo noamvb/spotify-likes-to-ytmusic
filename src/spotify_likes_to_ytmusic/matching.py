@@ -16,9 +16,15 @@ SAME_RECORDING = re.compile(
     r"\d{4} (mix|version)|explicit( version)?", re.I)
 # edition marks, which may sit next to other words in the same suffix
 EDITION = re.compile(
-    r"\b(?:\d{4} |\d+(?:st|nd|rd|th) )?(?:(?:digital(?:ly)? )?re-?master(?:ed)?(?: (?:version|mix))?(?: \d{4})?"
-    r"|bonus track(?: version)?|(?:album|main|soundtrack) version"
-    r"|(?:(?:super )?(?:deluxe|expanded|anniversary) )+(?:edition|version))(?!\w)", re.I)
+    r"\b(?:\d{4} |\d+[ -]?bit )?(?:(?:digital(?:ly)? )?re-?master(?:ed)?(?: in)?(?: \d{4})?(?: (?:version|mix))?(?: \d{4})?"
+    r"|bonus track(?: version)?|(?:album|main|soundtrack|lp) version"
+    r"|\d+(?:st|nd|rd|th) anniversary(?: (?:super )?deluxe)?(?: (?:edition|version))?"
+    r"|(?:(?:super )?(?:deluxe|expanded|anniversary|special) )+(?:edition|version)|(?:super )?deluxe)(?!\w)", re.I)
+# a "from ..." part is the same recording only when it names a film, show or game
+QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'.+?'(?!\w)")
+SOUNDTRACK = re.compile(
+    r"\bsoundtrack\b|\bfrom (?:the )?(?:(?:original|netflix|tv|video) )?"
+    r"(?:motion picture|film|movie|series|musical|game)\b", re.I)
 PART_WORDS = {"pt", "part", "vol", "volume", "no", "chapter", "episode"}
 ROMAN = {"ii": 2, "iii": 3, "iv": 4, "vi": 6, "vii": 7, "viii": 8, "ix": 9}
 AFTER_PART_WORD = {"i": 1, "v": 5, "x": 10, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
@@ -48,12 +54,11 @@ def _is_same_recording(part: str) -> bool:
     rest = EDITION.sub(" ", part).strip(" /,;|")
     if not rest:
         return bool(part)
-    names_version = bool(re.search(VERSION_WORD, rest, re.I))
-    if rest.lower().startswith("from "):  # a film or show, unless it is "From The Live Album"
-        return not names_version
-    if SAME_RECORDING.fullmatch(rest):
-        return True
-    return bool(re.search("remaster", part, re.I)) and not names_version
+    if rest.lower().startswith("from "):
+        unquoted = QUOTED.sub(" ", rest)  # 'From "Live and Let Die"' is a film's title
+        named = unquoted != rest or SOUNDTRACK.search(rest)
+        return bool(named) and not re.search(VERSION_WORD, unquoted, re.I)
+    return SAME_RECORDING.fullmatch(rest) is not None
 
 def version_kinds(title: str) -> set:
     """Which kinds of alternative version a title names (live, remix, ...)."""
