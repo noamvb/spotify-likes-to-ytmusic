@@ -214,3 +214,46 @@ def test_undo_of_a_page_link_restores_what_was_there(site, before):
     site("/api/decide", {"order": "2", "action": "link", "link": "BBBBBBBBBBB"})
     site("/api/decide", {"order": "2", "action": "undo"})
     assert saved_bom(site.path)["2"]["yt_url"] == before
+
+
+@pytest.mark.parametrize("action", ["skip", "add", "link"])
+def test_undo_of_a_link_pasted_with_the_old_page_drops_it(site, action):
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(status="ok", original_status="review", yt_url="https://music.youtube.com/watch?v=dQw4w9WgXcQ")
+    write_csv(site.path, rows)
+    site("/api/decide", {"order": "1", "action": action, "link": "BBBBBBBBBBB"})
+    site("/api/decide", {"order": "1", "action": "undo"})
+    row = saved_bom(site.path)["1"]
+    assert (row["status"], row["yt_url"]) == ("review", "https://music.youtube.com/watch?v=UNSURE00000")
+
+
+def as_shown(row):
+    return {"order": row["order"],
+            "song": [row.get(f) or "" for f in ("spotify_uri", "spotify_title", "spotify_artist", "spotify_album")],
+            "match": [row.get(f) or "" for f in ("yt_url", "yt_videoId")]}
+
+
+@pytest.mark.parametrize("action", ["add", "skip", "link", "undo"])
+def test_a_page_left_open_across_a_new_match_asks_for_a_reload(site, action):
+    shown = as_shown(saved_bom(site.path)["1"])
+    rows = list(csv.DictReader(open(site.path, encoding="utf-8-sig")))
+    rows[1].update(spotify_title="Another Song")
+    write_csv(site.path, rows)
+    before = site.path.read_bytes()
+    status, data = site("/api/decide", {**shown, "action": action, "link": "dQw4w9WgXcQ"})
+    assert status == 400 and "reload" in data["error"]
+    assert site.path.read_bytes() == before
+
+
+def test_add_after_the_match_changed_asks_for_a_reload(site):
+    shown = as_shown(saved_bom(site.path)["1"])
+    set_url(site.path, "1", "https://youtu.be/dQw4w9WgXcQ")
+    status, data = site("/api/decide", {**shown, "action": "add"})
+    assert status == 400 and "reload" in data["error"]
+    assert site("/api/decide", {**shown, "action": "skip"})[0] == 200
+
+
+def test_the_page_sends_what_the_server_checks(site):
+    assert site("/api/decide", {**as_shown(saved_bom(site.path)["1"]), "action": "add"})[0] == 200
+    script = site("/app.js", token_value=None)[1].decode("utf-8")
+    assert "song:" in script and "match:" in script

@@ -166,7 +166,12 @@ async function decide(action, link = "", order = state.current) {
   state.busy = true;
   renderBooth();
   try {
-    const { row } = await api("/api/decide", { order: r.order, action, link });
+    const { row } = await api("/api/decide", {
+      order: r.order, action, link,
+      // what is on screen, so the server can refuse if matches.csv has moved on
+      song: [r.spotify_uri, r.spotify_title, r.spotify_artist, r.spotify_album].map((v) => v || ""),
+      match: [r.yt_url, r.yt_videoId].map((v) => v || ""),
+    });
     Object.assign(r, row);
     state.stamped = action === "undo" ? null : r.order;
     state.linkOpen = false;
