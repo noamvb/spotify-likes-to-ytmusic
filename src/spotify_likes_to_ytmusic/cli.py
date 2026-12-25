@@ -74,6 +74,27 @@ def resume_matches(out_path, tracks):
     )
 
 
+def snapshot(row):
+    """A row as it reads back from the file."""
+    return tuple("" if row.get(f) is None else str(row.get(f)) for f in MATCH_FIELDS)
+
+def save_matches(path, rows, seen):
+    """Write a `match` run's rows, keeping any that were decided or edited in the file since this
+    run last read or wrote them (`seen`: order -> snapshot). Returns what was written."""
+    current = {r.get("order"): r for r in read_matches(path)} if seen and path.exists() else {}
+    out, ours = [], {}
+    for row in rows:
+        key = row["order"]
+        theirs = current.get(key)
+        if key in seen and theirs is not None and snapshot(theirs) != seen[key]:
+            out.append(theirs)
+        else:
+            out.append(row)
+            ours[key] = snapshot(row)
+    write_csv(path, out)
+    seen.update(ours)
+    return out
+
 def cmd_match(args):
     tracks = load_spotify_tracks(Path(args.input))
     if not tracks:
@@ -97,6 +118,7 @@ def cmd_match(args):
     existing_ids = {t["videoId"] for t in existing}
     print(f"   {len(existing)} songs already liked")
     rows = []
+    seen = {key: snapshot(row) for key, row in done.items()}
     for i, sp in enumerate(tracks):
         key = str(i)
         if key in done:
@@ -106,7 +128,7 @@ def cmd_match(args):
         # Safety check: if "songs" search never returns anything, YouTube Music is giving
         # us a degraded/signed-out view and matches would all be random video uploads.
         if matching.SONG_SEARCHES >= 8 and matching.EMPTY_SONG_SEARCHES == matching.SONG_SEARCHES:
-            write_csv(out_path, rows)
+            save_matches(out_path, rows, seen)
             sys.exit("\nStopping: YouTube Music returned no 'song' results for the first 8 searches, "
                      "so matches would only be random video uploads.\nYour browser.json is probably "
                      "expired or for the wrong account -- redo 'ytmusicapi browser' and run again "
@@ -120,10 +142,10 @@ def cmd_match(args):
               f"{row['yt_title']} / {row['yt_artists']}")
         # save as we go so a crash loses nothing
         if (i + 1) % 10 == 0:
-            write_csv(out_path, rows)
+            save_matches(out_path, rows, seen)
         time.sleep(args.delay)
 
-    write_csv(out_path, rows)
+    rows = save_matches(out_path, rows, seen)
     counts = {s: sum(1 for r in rows if r["status"] == s)
               for s in ("ok", "review", "not_found", "already_liked", "already_liked_other_version")}
     print("\nDone. " + "  ".join(f"{k}={v}" for k, v in counts.items()))
@@ -175,14 +197,26 @@ def cmd_rematch(args):
     print("Reading your existing YouTube Music likes for the duplicate check...")
     existing = fetch_existing_likes(yt)
     existing_ids = {t["videoId"] for t in existing}
-    index = {r["order"]: i for i, r in enumerate(rows)}
     C = {"ok": 0, "review": 0, "not_found": 0, "already_liked": 0, "already_liked_other_version": 0}
-    pending = []  # re-checked, but not in the saved file yet
+    seen = {r["order"]: snapshot(r) for r in rows}
+    pending = {}  # order -> re-checked row that is not in the saved file yet
 
     def save():
-        write_csv(path, rows)
+        # start from the file as it is now: the review page may have changed it since we read it
+        out, applied = [], []
+        for current in read_matches(path):
+            key = current.get("order")
+            if key in pending and snapshot(current) == seen.get(key):
+                out.append(pending[key])
+                applied.append(pending[key])
+            else:
+                out.append(current)
+        write_csv(path, out)
+        seen.update((r["order"], snapshot(r)) for r in applied)
         with done_path.open("a", encoding="utf-8") as f:
-            f.writelines(key + "\n" for key in pending)
+            f.writelines(song_key(r) + "\n" for r in applied)
+        if len(applied) < len(pending):
+            print(f"   {len(pending) - len(applied)} rows changed while this ran were left as they are.")
         pending.clear()
 
     for n, r in enumerate(todo, 1):
@@ -193,13 +227,12 @@ def cmd_rematch(args):
         # never make a row worse: keep the old match if the new one scores lower
         if float(new["score"]) < float(r["score"] or 0) and r["status"] != "ok":
             new = dict(r)
-        rows[index[r["order"]]] = new
         C[new["status"]] += 1
         mark = {"ok": "✓", "review": "?", "not_found": "✗",
                 "already_liked": "=", "already_liked_other_version": "≈"}[new["status"]]
         print(f"[{n}/{len(todo)}] {r['status']} -> {mark} {new['status']}  "
               f"{sp['title']} / {sp['artist']}  ->  {new['yt_title']} / {new['yt_artists']}")
-        pending.append(song_key(r))
+        pending[r["order"]] = new
         if n % 10 == 0:
             save()
         time.sleep(args.delay)
